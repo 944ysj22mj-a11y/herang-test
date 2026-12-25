@@ -270,6 +270,7 @@
     goldChangeEl.classList.remove("up", "down", "neutral");
     if (previousGoldPrice === null) {
       goldChangeEl.classList.add("neutral");
+      goldChangeEl.setAttribute("dir", "rtl");
       goldChangeEl.textContent = "اولین دریافت · Initial fetch";
       flashGoldPrice(null);
     } else {
@@ -278,15 +279,18 @@
 
       if (delta > 0) {
         goldChangeEl.classList.add("up");
+        goldChangeEl.setAttribute("dir", "ltr");
         goldChangeEl.textContent = `▲ +${formatDeltaAmount(Math.abs(delta))} (+${Math.abs(pct).toFixed(2)}%)`;
         flashGoldPrice("up");
       } else if (delta < 0) {
         goldChangeEl.classList.add("down");
+        goldChangeEl.setAttribute("dir", "ltr");
         goldChangeEl.textContent = `▼ -${formatDeltaAmount(Math.abs(delta))} (-${Math.abs(pct).toFixed(2)}%)`;
         flashGoldPrice("down");
       } else {
         goldChangeEl.classList.add("neutral");
-        goldChangeEl.textContent = "• $0.00 (0.00%) · بدون تغییر";
+        goldChangeEl.setAttribute("dir", "rtl");
+        goldChangeEl.textContent = "بدون تغییر · No change";
         flashGoldPrice(null);
       }
     }
