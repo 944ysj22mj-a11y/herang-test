@@ -1990,7 +1990,7 @@
         top.append(sym, pr);
         const desc = document.createElement("p");
         desc.className = "list-reason";
-        desc.textContent = `15m ${tc.trend === "up" ? "روند صعودی" : "روند نزولی"} • RSI ${tc.rsi14.toFixed(1)} • EMA spread ${tc.spreadPct.toFixed(2)}% • حجم ${fmtCompactVol(coin.turnover)}`;
+        desc.textContent = `15m ${tc.trend === "up" ? "روند صعودی" : "روند نزولی"} • RSI ${tc.rsi14.toFixed(1)} • EMA spread ${tc.spreadPct.toFixed(2)}% • حجم \u200E${fmtCompactVol(coin.turnover)}\u200E`;
         li.append(top, desc);
         li.addEventListener("click", () => { selectMarket(coin.symbol); switchTab("market"); });
         listEl.appendChild(li);

@@ -2965,3 +2965,16 @@ select:focus-visible {
   color: var(--ink-muted);
   word-wrap: break-word;
 }
+
+/* Global banner readable contrast override (prevents .gold/.green/.red !important collision) */
+.global-banner,
+.global-banner.gold,
+.global-banner.green,
+.global-banner.red,
+.global-banner.above,
+.global-banner.below,
+.global-banner .banner-title,
+.global-banner .banner-detail,
+.global-banner .banner-dismiss {
+  color: #0b0c0f !important;
+}
