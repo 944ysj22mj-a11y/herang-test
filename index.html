@@ -3,52 +3,170 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>هرنگ — Herang Trading</title>
-  <meta name="description" content="Herang Trading (هرنگ) — Real-time XAU/USD gold market terminal, multi-timeframe candles, EMA/RSI signal engine, paper autopilot, risk calculator, and trade journal." />
-  <meta name="theme-color" content="#0c0d10" />
+  <title>هرنگ ترید — Herang Trade</title>
+  <meta name="description" content="Herang Trade (هرنگ ترید) — Real-time XAU/USD Gold & Top 50 Crypto terminal with 15m EMA/RSI signal engine, scanner, paper autopilot, risk manager, and trade journal." />
+  <meta name="theme-color" content="#050814" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="هرنگ" />
+  <meta name="apple-mobile-web-app-title" content="هرنگ ترید" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
+  <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
+  <div class="splash-screen" id="splash-screen" aria-label="Herang Trade Splash" role="dialog" aria-modal="true">
+    <div class="splash-ambient" aria-hidden="true"></div>
+    <div class="splash-inner">
+      <div class="glass-h-stage" aria-hidden="true">
+        <div class="glass-h-card">
+          <div class="glass-h-sheen"></div>
+          <svg class="glass-h-svg" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="hBlueGold" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#60a5fa"/>
+                <stop offset="48%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#d4af37"/>
+              </linearGradient>
+              <linearGradient id="hGlassFill" x1="20" y1="10" x2="160" y2="170" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="rgba(59,130,246,0.34)"/>
+                <stop offset="50%" stop-color="rgba(15,23,42,0.52)"/>
+                <stop offset="100%" stop-color="rgba(212,175,55,0.28)"/>
+              </linearGradient>
+              <linearGradient id="goldEdge" x1="0" y1="180" x2="180" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#d4af37"/>
+                <stop offset="50%" stop-color="#f7df85"/>
+                <stop offset="100%" stop-color="#60a5fa"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer 3D H Letter -->
+            <path d="M36 26 H68 V74 H112 V26 H144 V154 H112 V106 H68 V154 H36 Z"
+                  fill="url(#hGlassFill)" stroke="url(#hBlueGold)" stroke-width="3.5" stroke-linejoin="round"/>
+            <path d="M40 30 H64 V78 H116 V30 H140 V150 H116 V102 H64 V150 H40 Z"
+                  fill="none" stroke="url(#goldEdge)" stroke-opacity="0.55" stroke-width="1.2" stroke-linejoin="round"/>
+            <!-- Candlestick inside the H crossbar -->
+            <line x1="90" y1="54" x2="90" y2="126" stroke="#f7df85" stroke-width="2.5" stroke-linecap="round"/>
+            <rect x="81" y="72" width="18" height="36" rx="4" fill="#22c55e" stroke="#f7df85" stroke-width="1.4"/>
+            <line x1="77" y1="68" x2="77" y2="96" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+            <rect x="73" y="75" width="8" height="14" rx="2" fill="#ef4444" opacity="0.9"/>
+            <line x1="103" y1="66" x2="103" y2="112" stroke="#60a5fa" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+            <rect x="99" y="79" width="8" height="22" rx="2" fill="#38bdf8" opacity="0.92"/>
+          </svg>
+        </div>
+      </div>
+      <p class="splash-brand" dir="ltr">هرنگ HERANG TRADE</p>
+      <p class="splash-tagline">ساده‌ترین راه معامله‌گری</p>
+      <p class="splash-skip">برای رد شدن لمس کنید · Tap to skip</p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE-OVER MENU DRAWER ==================== -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="nav-drawer" id="nav-drawer" aria-label="All Sections Menu" hidden>
+    <div class="drawer-head">
+      <div class="brand-mini-group">
+        <span class="mini-h-logo" aria-hidden="true">H</span>
+        <span class="drawer-title">هرنگ ترید</span>
+      </div>
+      <button type="button" class="icon-circle-btn" id="drawer-close-btn" aria-label="Close menu">✕</button>
+    </div>
+    <nav class="drawer-links">
+      <button type="button" class="drawer-item" data-goto-tab="home"><span>خانه</span><span dir="ltr">Home</span></button>
+      <button type="button" class="drawer-item" data-goto-tab="market"><span>لایو · نمودار و طلا</span><span dir="ltr">Live Chart</span></button>
+      <button type="button" class="drawer-item" data-goto-tab="top50"><span>۵۰ ارز برتر و اسکنر</span><span dir="ltr">Top 50 &amp; Scan</span></button>
+      <button type="button" class="drawer-item" data-goto-tab="signals"><span>سیگنال‌ها</span><span dir="ltr">Signals</span></button>
+      <button type="button" class="drawer-item" data-goto-profile="autopilot"><span>اتوپایلوت مجازی</span><span dir="ltr">Autopilot</span></button>
+      <button type="button" class="drawer-item" data-goto-profile="connect"><span>صفحه اتصال واقعی (Bybit)</span><span dir="ltr">Real Connection</span></button>
+      <button type="button" class="drawer-item" data-goto-profile="risk"><span>ماشین‌حساب ریسک و آلارم</span><span dir="ltr">Risk &amp; Alerts</span></button>
+      <button type="button" class="drawer-item" data-goto-profile="journal"><span>ژورنال و آمار واقعی</span><span dir="ltr">Journal &amp; Stats</span></button>
+      <button type="button" class="drawer-item" data-goto-profile="settings"><span>تنظیمات</span><span dir="ltr">Settings</span></button>
+    </nav>
+    <div class="drawer-foot">
+      <span class="muted-xs" dir="ltr" id="drawer-dubai-clock">DXB --:--:--</span>
+      <span class="muted-xs">بدون کلید API در مرورگر</span>
+    </div>
+  </aside>
+
+  <!-- ==================== HERANG AI REAL-DATA ASSISTANT MODAL ==================== -->
+  <div class="modal-backdrop" id="ai-modal-backdrop" hidden></div>
+  <section class="ai-modal" id="ai-modal" role="dialog" aria-modal="true" aria-label="Herang AI Assistant" hidden>
+    <div class="drawer-head">
+      <div class="brand-mini-group">
+        <span class="ai-modal-icon" aria-hidden="true">🤖</span>
+        <span class="drawer-title">هرنگ AI · <span dir="ltr">Live Snapshot</span></span>
+      </div>
+      <button type="button" class="icon-circle-btn" id="ai-modal-close" aria-label="Close">✕</button>
+    </div>
+    <p class="muted-xs">
+      خلاصه کاملاً واقعی از وضعیت فعلی بازار و شروط استراتژی (بدون پیش‌بینی جعلی یا وعده سود):
+    </p>
+    <div class="ai-summary-box" id="ai-summary-box">
+      <div class="ai-kv"><span>بازار فعال</span><strong id="ai-mkt" dir="ltr">XAUUSD</strong></div>
+      <div class="ai-kv"><span>قیمت لحظه‌ای</span><strong id="ai-price" dir="ltr">--</strong></div>
+      <div class="ai-kv"><span>وضعیت بازار</span><strong id="ai-status">--</strong></div>
+      <div class="ai-kv"><span>سیگنال فعلی</span><strong id="ai-signal">--</strong></div>
+      <p class="ai-reason" id="ai-reason">--</p>
+    </div>
+    <div class="ai-actions">
+      <button type="button" class="btn btn-blue btn-full" id="ai-scan-btn">اسکن ۵۰ ارز / Scan Top 50</button>
+      <button type="button" class="btn btn-gold-outline btn-full" id="ai-open-signals-btn">مشاهده سیگنال‌ها / Signals</button>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
   <div class="ambient-bg" aria-hidden="true"></div>
 
   <div class="app-shell">
-    <!-- Sticky Top Header -->
+    <!-- Top Bar: Menu | Charge + | Bell with badge | Herang small logo right -->
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
-            <path d="M12 7v5l3.5 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
-        </span>
-        <div class="brand-text">
-          <h1 class="brand-title">هرنگ</h1>
-          <span class="brand-sub" dir="ltr">HERANG TRADING</span>
-        </div>
+      <div class="topbar-group left-actions">
+        <button type="button" class="icon-circle-btn" id="menu-open-btn" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none"><path d="M4 7h16M4 12h16M4 17h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+
+        <button type="button" class="charge-btn" id="charge-btn" aria-label="Paper Balance">
+          <span data-fa>شارژ +</span><span data-en-only dir="ltr">+ Fund</span>
+        </button>
+
+        <button type="button" class="icon-circle-btn bell-btn" id="bell-btn" aria-label="Alerts">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M18 8a6 6 0 10-12 0c0 7-3 7-3 7h18s-3 0-3-7M13.7 21a2 2 0 01-3.4 0" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="bell-badge" id="bell-badge" hidden>0</span>
+        </button>
       </div>
 
-      <div class="topbar-right">
-        <div class="dubai-mini-clock" dir="ltr" aria-label="Live Dubai time">
-          <span class="mini-clock-label">DXB</span>
-          <span id="clock-time" class="mini-clock-val">--:--:--</span>
+      <button type="button" class="brand-right-btn" id="brand-home-btn" aria-label="Herang Home">
+        <div class="brand-text">
+          <span class="brand-title">هرنگ</span>
+          <span class="brand-sub" dir="ltr">HERANG</span>
         </div>
-        <span class="market-dot-pill checking" id="header-market-pill">
-          <span class="pill-dot" aria-hidden="true"></span>
-          <span id="header-market-text">…</span>
-        </span>
-      </div>
+        <span class="mini-h-logo" aria-hidden="true">H</span>
+      </button>
     </header>
 
-    <!-- Global Alert Banner (Triggered Price Alert / Daily Loss Limit / Emergency Stop) -->
+    <!-- Market Selector Bar (shown on Live, Signals, and Profile/Autopilot) -->
+    <div class="market-selector-bar" id="market-selector-bar" role="tablist" aria-label="Market Selector" hidden>
+      <button type="button" class="mkt-pill active" data-market="XAUUSD" role="tab" aria-selected="true">
+        <span class="mkt-fa">طلا</span><span class="mkt-sym" dir="ltr">XAUUSD</span>
+      </button>
+      <button type="button" class="mkt-pill" data-market="BTCUSDT" role="tab" aria-selected="false">
+        <span class="mkt-fa">بیت‌کوین</span><span class="mkt-sym" dir="ltr">BTCUSDT</span>
+      </button>
+      <button type="button" class="mkt-pill" data-market="ETHUSDT" role="tab" aria-selected="false">
+        <span class="mkt-fa">اتریوم</span><span class="mkt-sym" dir="ltr">ETHUSDT</span>
+      </button>
+      <button type="button" class="mkt-pill" data-market="SOLUSDT" role="tab" aria-selected="false">
+        <span class="mkt-fa">سولانا</span><span class="mkt-sym" dir="ltr">SOLUSDT</span>
+      </button>
+      <button type="button" class="mkt-pill custom-pill" id="custom-market-pill" data-market="" role="tab" aria-selected="false" hidden>
+        <span class="mkt-fa" id="custom-market-fa"></span><span class="mkt-sym" id="custom-market-sym" dir="ltr"></span>
+      </button>
+    </div>
+
+    <!-- Global Alert Banner -->
     <section class="global-banner" id="global-banner" role="alert" aria-live="assertive" hidden>
       <div class="banner-body">
         <p class="banner-title" id="global-banner-title"></p>
@@ -59,22 +177,126 @@
       </button>
     </section>
 
-    <!-- Main Tabbed Content -->
+    <!-- Main Content Views -->
     <main class="main-content" id="main-content">
-      <!-- ==================== TAB 1: MARKET ==================== -->
-      <section class="tab-panel active" id="tab-market" role="tabpanel" aria-labelledby="nav-market">
-        <!-- Live Gold Price Hero Card -->
+      <!-- ==================== VIEW: HOME (خانه) ==================== -->
+      <section class="tab-panel active" id="tab-home" role="tabpanel" aria-labelledby="nav-home">
+        <div class="home-hero">
+          <div class="home-live-chip" dir="ltr">
+            <span class="live-chip-dot" id="home-live-dot"></span>
+            <span id="home-dxb-clock">DXB --:--:--</span>
+            <span class="meta-sep">•</span>
+            <span id="home-gold-chip">XAU --</span>
+          </div>
+          <h1 class="home-mega-title">
+            <span class="blue-glow-text" dir="ltr">HERANG TRADE</span>
+            <span class="home-mega-fa">هرنگ ترید</span>
+          </h1>
+          <p class="home-sub">ساده‌ترین راه معامله‌گری · سیگنال واقعی طلا و کریپتو</p>
+        </div>
+
+        <!-- 4 Round Glass Action Buttons -->
+        <div class="quick-circle-grid" aria-label="Quick Actions">
+          <button type="button" class="circle-action" id="qa-trade">
+            <span class="circle-glass blue">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M4 17l5-5 4 3 7-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7h4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="circle-label">هرنگ ترید</span>
+          </button>
+
+          <button type="button" class="circle-action" id="qa-ai">
+            <span class="circle-glass cyan">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="5" y="7" width="14" height="11" rx="4" stroke="currentColor" stroke-width="1.9"/><path d="M12 3v4M9 12h.01M15 12h.01M9.5 15h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span>
+            <span class="circle-label">هرنگ AI</span>
+          </button>
+
+          <button type="button" class="circle-action" id="qa-gold">
+            <span class="circle-glass gold">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M6 16l2.5-7h7L18 16H6z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 4v2M5 7l1.5 1.5M19 7l-1.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <span class="circle-label">سیگنال طلا</span>
+          </button>
+
+          <button type="button" class="circle-action" id="qa-top50">
+            <span class="circle-glass emerald">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none"><path d="M5 17V10M10 17V6M15 17v-5M20 17V8" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>
+            </span>
+            <span class="circle-label">۵۰ ارز برتر</span>
+          </button>
+        </div>
+
+        <!-- Big Glass Showcase Card with Phone Mockup & Real Chart SVG -->
+        <div class="home-showcase-card">
+          <div class="showcase-text">
+            <h2 class="showcase-title">هرنگ چیه؟ سیگنال واقعی طلا و کریپتو</h2>
+            <p class="showcase-desc">
+              قیمت لحظه‌ای، کندل واقعی ۱۵ دقیقه‌ای، فیلتر روند EMA 9/21 و تأیید RSI 14 بدون داده جعلی و بدون وعده سود.
+            </p>
+            <div class="showcase-live-pills" dir="ltr">
+              <span class="mini-live-pill">XAU <strong id="home-xau-val">--</strong></span>
+              <span class="mini-live-pill">BTC <strong id="home-btc-val">--</strong></span>
+            </div>
+            <button type="button" class="btn btn-blue btn-full" id="home-cta-signals">
+              <span>مشاهده سیگنال‌ها</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">View Signals</span>
+            </button>
+          </div>
+
+          <div class="phone-preview" aria-hidden="true">
+            <div class="phone-notch"></div>
+            <div class="phone-screen">
+              <div class="phone-screen-head" dir="ltr">
+                <span>XAU/USD</span>
+                <span class="green">LIVE</span>
+              </div>
+              <svg class="phone-chart-svg" viewBox="0 0 120 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <line x1="0" y1="18" x2="120" y2="18" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 2"/>
+                <line x1="0" y1="38" x2="120" y2="38" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 2"/>
+                <line x1="0" y1="58" x2="120" y2="58" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 2"/>
+                <!-- Decorative mini candlesticks representing the live chart view inside Herang -->
+                <line x1="12" y1="40" x2="12" y2="58" stroke="#ef4444" stroke-width="1.4"/><rect x="9" y="44" width="6" height="10" rx="1" fill="#ef4444"/>
+                <line x1="25" y1="34" x2="25" y2="54" stroke="#22c55e" stroke-width="1.4"/><rect x="22" y="38" width="6" height="12" rx="1" fill="#22c55e"/>
+                <line x1="38" y1="30" x2="38" y2="46" stroke="#22c55e" stroke-width="1.4"/><rect x="35" y="33" width="6" height="9" rx="1" fill="#22c55e"/>
+                <line x1="51" y1="26" x2="51" y2="44" stroke="#ef4444" stroke-width="1.4"/><rect x="48" y="30" width="6" height="10" rx="1" fill="#ef4444"/>
+                <line x1="64" y1="24" x2="64" y2="42" stroke="#22c55e" stroke-width="1.4"/><rect x="61" y="28" width="6" height="10" rx="1" fill="#22c55e"/>
+                <line x1="77" y1="16" x2="77" y2="36" stroke="#22c55e" stroke-width="1.4"/><rect x="74" y="20" width="6" height="12" rx="1" fill="#22c55e"/>
+                <line x1="90" y1="12" x2="90" y2="30" stroke="#ef4444" stroke-width="1.4"/><rect x="87" y="16" width="6" height="8" rx="1" fill="#ef4444"/>
+                <line x1="103" y1="8" x2="103" y2="26" stroke="#22c55e" stroke-width="1.4"/><rect x="100" y="12" width="6" height="11" rx="1" fill="#22c55e"/>
+                <path d="M6 52 Q 35 38, 64 30 T 112 14" stroke="#3b82f6" stroke-width="1.6" fill="none"/>
+                <path d="M6 58 Q 40 46, 68 38 T 112 24" stroke="#f97316" stroke-width="1.4" fill="none"/>
+              </svg>
+              <div class="phone-screen-foot" dir="ltr">
+                <span class="mini-tag buy">EMA 9/21</span>
+                <span class="mini-tag gold">RSI 14</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Quick Access Cards on Home -->
+        <div class="home-stat-row">
+          <button type="button" class="mini-hub-card" id="home-card-live">
+            <span class="muted-xs">لایو · Live Chart</span>
+            <strong class="blue-text">طلا و کریپتو ←</strong>
+          </button>
+          <button type="button" class="mini-hub-card" id="home-card-paper">
+            <span class="muted-xs">موجودی مجازی · Paper</span>
+            <strong class="gold-text" id="home-paper-bal" dir="ltr">$360.00</strong>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: LIVE MARKET (لایو) ==================== -->
+      <section class="tab-panel" id="tab-market" role="tabpanel" aria-labelledby="nav-market" hidden>
         <div class="card price-hero-card">
           <div class="card-head">
             <div class="card-title-group">
-              <span class="card-title">
+              <span class="card-title" id="live-card-title">
                 <span data-fa>قیمت زنده طلا</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Live Gold Price</span>
               </span>
-              <span class="symbol-tag" dir="ltr">XAU / USD</span>
+              <span class="symbol-tag" id="active-symbol-tag" dir="ltr">XAU / USD</span>
             </div>
-            <span class="market-badge checking" id="market-badge">
-              <span data-fa>در حال بررسی</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Checking</span>
-            </span>
+            <span class="market-badge checking" id="market-badge">Checking</span>
           </div>
 
           <div class="price-body">
@@ -97,7 +319,7 @@
 
           <div class="price-meta" id="gold-meta" hidden>
             <span class="meta-item">
-              <span data-fa>منبع:</span><span class="bi-sep" data-bi> </span><strong dir="ltr">gold-api.com</strong>
+              <span data-fa>منبع:</span><span class="bi-sep" data-bi> </span><strong id="price-source-name" dir="ltr">gold-api.com</strong>
             </span>
             <span class="meta-item" dir="ltr">
               <span id="gold-updated-time">--:--:--</span> DXB · 5s
@@ -110,16 +332,15 @@
           </div>
         </div>
 
-        <!-- Candlestick Chart + RSI 14 Panel -->
         <div class="card chart-card">
           <div class="card-head">
-            <span class="card-title">
+            <span class="card-title" id="chart-card-title">
               <span data-fa>نمودار طلا</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Gold Chart</span>
             </span>
             <div class="tf-pills" role="group" aria-label="Timeframe">
-              <button type="button" class="tf-btn active" data-tf="1m">1m</button>
+              <button type="button" class="tf-btn" data-tf="1m">1m</button>
               <button type="button" class="tf-btn" data-tf="5m">5m</button>
-              <button type="button" class="tf-btn" data-tf="15m">15m</button>
+              <button type="button" class="tf-btn active" data-tf="15m">15m</button>
               <button type="button" class="tf-btn" data-tf="1h">1H</button>
             </div>
           </div>
@@ -133,13 +354,9 @@
 
           <div class="chart-frame" id="chart-frame">
             <div class="chart-empty" id="chart-empty">
-              <p class="empty-title">
-                <span data-fa>در حال جمع‌آوری کندل واقعی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Collecting real candles</span>
-              </p>
+              <p class="empty-title">در حال جمع‌آوری کندل واقعی / Collecting real candles</p>
               <p class="empty-count" id="chart-empty-count" dir="ltr">0 / 5</p>
-              <p class="empty-sub">
-                <span data-fa>هیچ کندل مصنوعی نمایش داده نمی‌شود</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">No synthetic candles</span>
-              </p>
+              <p class="empty-sub">هیچ کندل مصنوعی نمایش داده نمی‌شود · No synthetic candles</p>
             </div>
             <canvas id="gold-chart-canvas" class="candle-canvas" hidden></canvas>
           </div>
@@ -150,19 +367,14 @@
               <span class="rsi-val" id="rsi-readout">--</span>
             </div>
             <canvas id="rsi-chart-canvas" class="rsi-canvas" hidden></canvas>
-            <p class="rsi-wait" id="rsi-wait">
-              <span data-fa>در انتظار ۱۵ کندل واقعی</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Needs 15 real candles</span>
-            </p>
+            <p class="rsi-wait" id="rsi-wait">در انتظار ۱۵ کندل واقعی · Needs 15 real candles</p>
           </div>
         </div>
 
-        <!-- Quick Utility: Log & Copy Dubai Timestamp -->
         <div class="card compact-card">
-          <div class="log-row">
-            <button type="button" class="btn btn-gold-outline btn-full" id="capture-btn">
-              <span data-fa>ثبت و کپی زمان دبی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Log &amp; Copy Time</span>
-            </button>
-          </div>
+          <button type="button" class="btn btn-gold-outline btn-full" id="capture-btn">
+            <span data-fa>ثبت و کپی زمان دبی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Log &amp; Copy Time</span>
+          </button>
           <p class="inline-feedback" id="feedback-text" role="status" aria-live="polite" hidden></p>
           <div class="last-record" id="last-record" hidden>
             <span class="muted-xs"><span data-fa>آخرین ثبت</span><span class="bi-sep" data-bi> · </span><span dir="ltr">#<span id="record-count">0</span></span></span>
@@ -171,23 +383,72 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: SIGNALS ==================== -->
+      <!-- ==================== VIEW: TREND / TOP 50 CRYPTO (ترند) ==================== -->
+      <section class="tab-panel" id="tab-top50" role="tabpanel" aria-labelledby="nav-top50" hidden>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-title">
+                <span data-fa>۵۰ رمز ارز برتر</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Top 50 Crypto</span>
+              </span>
+              <span class="muted-xs" id="top50-meta">
+                <span id="top50-source" dir="ltr">Bybit Public</span> · <span id="top50-updated" dir="ltr">--:--:--</span> · 60s
+              </span>
+            </div>
+            <button type="button" class="btn btn-blue btn-xs" id="scan-top50-btn">
+              <span data-fa>اسکن ۵۰ ارز</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Scan 50</span>
+            </button>
+          </div>
+
+          <div class="search-wrap">
+            <input
+              type="search"
+              id="top50-search"
+              class="search-input"
+              placeholder="جستجو: BTC یا بیت‌کوین… / Search coin"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="sort-bar" role="group" aria-label="Sort Top 50 Crypto">
+            <button type="button" class="sort-btn active" id="sort-volume-btn" data-sort="volume">
+              <span data-fa>حجم ۲۴h</span><span class="bi-sep" data-bi> / </span><span data-en>Volume</span>
+            </button>
+            <button type="button" class="sort-btn" id="sort-confidence-btn" data-sort="confidence">
+              <span data-fa>مرتب‌سازی بر اساس اعتماد</span><span class="bi-sep" data-bi> / </span><span data-en>Confidence</span>
+            </button>
+          </div>
+
+          <div class="scanner-box" id="scanner-box" hidden>
+            <div class="scanner-head">
+              <span class="scanner-title">نتیجه اسکن ۱۵ دقیقه‌ای / 15m Scan Results</span>
+              <button type="button" class="link-btn" id="scanner-close-btn">✕</button>
+            </div>
+            <p class="scanner-status" id="scanner-status"></p>
+            <ul class="item-list" id="scanner-results-list" hidden></ul>
+          </div>
+
+          <p class="empty-list" id="top50-loading">در حال دریافت ۵۰ رمز ارز واقعی… · Loading…</p>
+          <p class="form-error" id="top50-error" hidden></p>
+
+          <ul class="top50-list" id="top50-list" hidden></ul>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: SIGNALS (سیگنال) ==================== -->
       <section class="tab-panel" id="tab-signals" role="tabpanel" aria-labelledby="nav-signals" hidden>
         <div class="card signal-hero-card">
           <div class="card-head">
             <span class="card-title">
               <span data-fa>موتور سیگنال</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Signal Engine</span>
+              <span class="symbol-tag inline-tag" id="signal-symbol-tag" dir="ltr">XAUUSD</span>
             </span>
             <span class="cond-pill" id="signal-cond-pill" dir="ltr">0 / 3</span>
           </div>
 
           <div class="strategy-strip">
-            <span class="strategy-item">
-              <span data-fa>فیلتر روند 15m:</span><span class="bi-sep" data-bi> </span><strong dir="ltr">EMA 9 vs 21</strong>
-            </span>
-            <span class="strategy-item">
-              <span data-fa>تأیید RSI:</span><span class="bi-sep" data-bi> </span><strong dir="ltr">BUY 50–70 · SELL 30–50</strong>
-            </span>
+            <span class="strategy-item">فیلتر روند 15m: <strong dir="ltr">EMA 9 vs 21</strong></span>
+            <span class="strategy-item">تأیید RSI: <strong dir="ltr">BUY 50–70 · SELL 30–50</strong></span>
           </div>
 
           <div class="signal-banner wait" id="signal-main-card">
@@ -198,571 +459,317 @@
           <div class="signal-conditions">
             <div class="cond-row" id="cond-market">
               <span class="cond-dot" aria-hidden="true"></span>
-              <span class="cond-text"><span data-fa>بازار باز و قیمت فعال</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Market Open</span></span>
+              <span class="cond-text">بازار باز و قیمت فعال · Market Open</span>
               <span class="cond-state" id="cond-market-state">--</span>
             </div>
             <div class="cond-row" id="cond-trend">
               <span class="cond-dot" aria-hidden="true"></span>
-              <span class="cond-text"><span data-fa>تطابق روند EMA9/EMA21 روی 15m</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">15m Trend Filter</span></span>
+              <span class="cond-text">تطابق روند EMA9/EMA21 روی 15m</span>
               <span class="cond-state" id="cond-trend-state">--</span>
             </div>
             <div class="cond-row" id="cond-entry">
               <span class="cond-dot" aria-hidden="true"></span>
-              <span class="cond-text"><span data-fa>تقاطع EMA + تأیید RSI 14</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Cross + RSI</span></span>
+              <span class="cond-text">تقاطع EMA + تأیید RSI 14</span>
               <span class="cond-state" id="cond-entry-state">--</span>
             </div>
           </div>
 
-          <div class="signal-levels-grid" id="signal-levels-grid">
-            <div class="level-box">
-              <span class="level-label"><span data-fa>ورود</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Entry</span></span>
-              <span class="level-val" id="sig-entry" dir="ltr">--</span>
-            </div>
-            <div class="level-box">
-              <span class="level-label"><span data-fa>حد ضرر</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">SL</span></span>
-              <span class="level-val red" id="sig-sl" dir="ltr">--</span>
-            </div>
-            <div class="level-box">
-              <span class="level-label"><span data-fa>حد سود ۱</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">TP1 (1.5R)</span></span>
-              <span class="level-val green" id="sig-tp1" dir="ltr">--</span>
-            </div>
-            <div class="level-box">
-              <span class="level-label"><span data-fa>حد سود ۲</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">TP2 (2.5R)</span></span>
-              <span class="level-val green" id="sig-tp2" dir="ltr">--</span>
-            </div>
-            <div class="level-box span-2">
-              <span class="level-label"><span data-fa>نسبت ریسک به ریوارد</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Risk / Reward</span></span>
-              <span class="level-val gold" id="sig-rr" dir="ltr">--</span>
-            </div>
+          <div class="signal-levels-grid">
+            <div class="level-box"><span class="level-label">ورود / Entry</span><span class="level-val" id="sig-entry" dir="ltr">--</span></div>
+            <div class="level-box"><span class="level-label">حد ضرر / SL</span><span class="level-val red" id="sig-sl" dir="ltr">--</span></div>
+            <div class="level-box"><span class="level-label">حد سود ۱ / TP1</span><span class="level-val green" id="sig-tp1" dir="ltr">--</span></div>
+            <div class="level-box"><span class="level-label">حد سود ۲ / TP2</span><span class="level-val green" id="sig-tp2" dir="ltr">--</span></div>
+            <div class="level-box span-2"><span class="level-label">نسبت ریسک به ریوارد / R:R</span><span class="level-val gold" id="sig-rr" dir="ltr">--</span></div>
           </div>
 
           <div class="indicators-strip">
-            <div class="ind-mini">
-              <span dir="ltr">15m EMA9</span>
-              <strong id="ind-15m-ema9" dir="ltr">--</strong>
-            </div>
-            <div class="ind-mini">
-              <span dir="ltr">15m EMA21</span>
-              <strong id="ind-15m-ema21" dir="ltr">--</strong>
-            </div>
-            <div class="ind-mini">
-              <span dir="ltr" id="ind-tf-ema-lbl">EMA 9/21</span>
-              <strong id="ind-tf-trend" dir="ltr">--</strong>
-            </div>
-            <div class="ind-mini">
-              <span dir="ltr">RSI 14</span>
-              <strong id="ind-tf-rsi" dir="ltr">--</strong>
-            </div>
+            <div class="ind-mini"><span dir="ltr">15m EMA9</span><strong id="ind-15m-ema9" dir="ltr">--</strong></div>
+            <div class="ind-mini"><span dir="ltr">15m EMA21</span><strong id="ind-15m-ema21" dir="ltr">--</strong></div>
+            <div class="ind-mini"><span dir="ltr" id="ind-tf-ema-lbl">Trend</span><strong id="ind-tf-trend" dir="ltr">--</strong></div>
+            <div class="ind-mini"><span dir="ltr">RSI 14</span><strong id="ind-tf-rsi" dir="ltr">--</strong></div>
           </div>
         </div>
 
-        <!-- Real Signal History -->
         <div class="card">
           <div class="card-head">
-            <span class="card-title">
-              <span data-fa>تاریخچه سیگنال‌ها</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Signal History</span>
-            </span>
+            <span class="card-title">تاریخچه سیگنال‌ها / Signal History</span>
             <span class="winrate-chip" id="signal-winrate-pill" dir="ltr">Win Rate: --</span>
           </div>
-          <p class="disclaimer-xs">
-            <span data-fa>درصد برد فقط از سیگنال‌های بسته‌شده واقعی محاسبه می‌شود · هیچ وعده سودی وجود ندارد</span>
-          </p>
-          <p class="empty-list" id="signal-history-empty">
-            <span data-fa>هنوز سیگنال واقعی صادر نشده است</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">No real signals yet</span>
-          </p>
+          <p class="disclaimer-xs">درصد برد فقط از سیگنال‌های بسته‌شده واقعی محاسبه می‌شود · هیچ وعده سودی وجود ندارد</p>
+          <p class="empty-list" id="signal-history-empty">هنوز سیگنال واقعی صادر نشده است · No signals yet</p>
           <ul class="item-list" id="signal-history-list" hidden></ul>
         </div>
       </section>
 
-      <!-- ==================== TAB 3: AUTOPILOT ==================== -->
-      <section class="tab-panel" id="tab-autopilot" role="tabpanel" aria-labelledby="nav-autopilot" hidden>
-        <!-- Mode Switcher (3 Distinct Modes) -->
-        <div class="mode-tabs" role="tablist" aria-label="Trading Mode">
-          <button type="button" class="mode-tab active" data-mode="paper" role="tab" aria-selected="true">
-            <span data-fa>۱. مجازی</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Paper</span>
-          </button>
-          <button type="button" class="mode-tab" data-mode="testnet" role="tab" aria-selected="false">
-            <span data-fa>۲. تست‌نت</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Testnet</span>
-          </button>
-          <button type="button" class="mode-tab" data-mode="real" role="tab" aria-selected="false">
-            <span data-fa>۳. واقعی</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Real 🔒</span>
-          </button>
+      <!-- ==================== VIEW: PROFILE HUB (پروفایل) ==================== -->
+      <section class="tab-panel" id="tab-profile" role="tabpanel" aria-labelledby="nav-profile" hidden>
+        <!-- Sub-navigation pills reaching EVERY advanced tool in 1 tap -->
+        <div class="profile-subnav" role="tablist" aria-label="Profile Sections">
+          <button type="button" class="subnav-pill active" data-sub="autopilot">اتوپایلوت</button>
+          <button type="button" class="subnav-pill" data-sub="connect">اتصال واقعی</button>
+          <button type="button" class="subnav-pill" data-sub="risk">ریسک و آلارم</button>
+          <button type="button" class="subnav-pill" data-sub="journal">ژورنال</button>
+          <button type="button" class="subnav-pill" data-sub="settings">تنظیمات</button>
         </div>
 
-        <!-- MODE 1: PAPER -->
-        <div class="mode-panel active" id="mode-paper">
-          <div class="card">
-            <div class="card-head">
-              <div class="card-title-group">
-                <span class="card-title">
-                  <span data-fa>اتوپایلوت مجازی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Paper Autopilot</span>
-                </span>
-                <span class="muted-xs"><span data-fa>بدون پول واقعی</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Virtual $360</span></span>
-              </div>
-              <button
-                type="button"
-                class="ap-switch"
-                id="autopilot-toggle"
-                role="switch"
-                aria-checked="false"
-                aria-label="Toggle Paper Autopilot"
-              >
-                <span class="ap-switch-track" aria-hidden="true"><span class="ap-switch-thumb"></span></span>
-                <span class="ap-switch-label" id="autopilot-toggle-label">OFF</span>
-              </button>
-            </div>
+        <!-- SUB: AUTOPILOT -->
+        <div class="sub-panel active" id="sub-autopilot">
+          <div class="mode-tabs" role="tablist" aria-label="Trading Mode">
+            <button type="button" class="mode-tab active" data-mode="paper">۱. مجازی</button>
+            <button type="button" class="mode-tab" data-mode="connect">۲. اتصال واقعی</button>
+            <button type="button" class="mode-tab" data-mode="real">۳. واقعی 🔒</button>
+          </div>
 
-            <button type="button" class="btn btn-emergency btn-full" id="emergency-stop-btn">
-              <span data-fa>توقف فوری</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Emergency Stop</span>
-            </button>
-
-            <div class="ap-status-box wait" id="ap-signal-box" role="status" aria-live="polite">
-              <p class="ap-status-main" id="ap-signal-main"></p>
-              <p class="ap-status-sub" id="ap-signal-sub"></p>
-            </div>
-
-            <!-- Safety Limits Strip -->
-            <div class="safety-grid">
-              <div class="safety-item">
-                <span class="muted-xs"><span data-fa>ریسک هر معامله</span><span class="bi-sep" data-bi> / </span><span data-en>Risk</span></span>
-                <strong id="ap-risk-readout" dir="ltr">0.5%</strong>
+          <div class="mode-panel active" id="mode-paper">
+            <div class="card">
+              <div class="card-head">
+                <div class="card-title-group">
+                  <span class="card-title">اتوپایلوت مجازی · <span id="ap-market-sym" dir="ltr">XAUUSD</span></span>
+                  <span class="muted-xs">مستقل برای هر بازار · بدون پول واقعی</span>
+                </div>
+                <button type="button" class="ap-switch" id="autopilot-toggle" role="switch" aria-checked="false" aria-label="Toggle Paper Autopilot">
+                  <span class="ap-switch-track" aria-hidden="true"><span class="ap-switch-thumb"></span></span>
+                  <span class="ap-switch-label" id="autopilot-toggle-label">OFF</span>
+                </button>
               </div>
-              <div class="safety-item">
-                <span class="muted-xs"><span data-fa>سقف معامله باز</span><span class="bi-sep" data-bi> / </span><span data-en>Max Open</span></span>
-                <strong dir="ltr">1</strong>
+              <button type="button" class="btn btn-emergency btn-full" id="emergency-stop-btn">توقف فوری / Emergency Stop</button>
+              <div class="ap-status-box wait" id="ap-signal-box" role="status" aria-live="polite">
+                <p class="ap-status-main" id="ap-signal-main"></p>
+                <p class="ap-status-sub" id="ap-signal-sub"></p>
               </div>
-              <div class="safety-item">
-                <span class="muted-xs"><span data-fa>سقف ضرر روزانه</span><span class="bi-sep" data-bi> / </span><span data-en>Daily Limit</span></span>
-                <strong id="ap-daily-limit-readout" dir="ltr">-$7.20</strong>
+              <div class="safety-grid">
+                <div class="safety-item"><span class="muted-xs">ریسک / Risk</span><strong id="ap-risk-readout" dir="ltr">0.5%</strong></div>
+                <div class="safety-item"><span class="muted-xs">سقف باز / Max Open</span><strong dir="ltr">1 / mkt</strong></div>
+                <div class="safety-item"><span class="muted-xs">سقف ضرر روزانه</span><strong id="ap-daily-limit-readout" dir="ltr">-$7.20</strong></div>
+                <div class="safety-item"><span class="muted-xs">سود/زیان امروز</span><strong id="ap-today-pnl" dir="ltr">$0.00</strong></div>
               </div>
-              <div class="safety-item">
-                <span class="muted-xs"><span data-fa>سود/زیان امروز</span><span class="bi-sep" data-bi> / </span><span data-en>Today P&amp;L</span></span>
-                <strong id="ap-today-pnl" dir="ltr">$0.00</strong>
+              <div class="open-trade-box" id="ap-open-trade" hidden>
+                <div class="open-trade-head">
+                  <span class="side-badge" id="open-trade-side" dir="ltr">BUY</span>
+                  <span class="live-pnl" id="open-trade-pnl" dir="ltr">$0.00</span>
+                </div>
+                <div class="open-levels">
+                  <div><span class="level-label">Entry</span><strong id="open-trade-entry" dir="ltr">--</strong></div>
+                  <div><span class="level-label">SL</span><strong class="red" id="open-trade-sl" dir="ltr">--</strong></div>
+                  <div><span class="level-label">TP1</span><strong class="green" id="open-trade-tp1" dir="ltr">--</strong></div>
+                  <div><span class="level-label">TP2</span><strong class="green" id="open-trade-tp2" dir="ltr">--</strong></div>
+                </div>
+                <p class="mono-xs center muted" id="open-trade-meta" dir="ltr"></p>
               </div>
             </div>
 
-            <!-- Open Paper Trade -->
-            <div class="open-trade-box" id="ap-open-trade" hidden>
-              <div class="open-trade-head">
-                <span class="side-badge" id="open-trade-side" dir="ltr">BUY</span>
-                <span class="live-pnl" id="open-trade-pnl" dir="ltr">$0.00</span>
+            <div class="card">
+              <div class="card-head">
+                <span class="card-title">موجودی کل و آمار / Balance</span>
+                <span class="gold-balance" id="paper-balance" dir="ltr">$360.00</span>
               </div>
-              <div class="open-levels">
-                <div><span class="level-label">Entry</span><strong id="open-trade-entry" dir="ltr">--</strong></div>
-                <div><span class="level-label">SL</span><strong class="red" id="open-trade-sl" dir="ltr">--</strong></div>
-                <div><span class="level-label">TP1</span><strong class="green" id="open-trade-tp1" dir="ltr">--</strong></div>
-                <div><span class="level-label">TP2</span><strong class="green" id="open-trade-tp2" dir="ltr">--</strong></div>
+              <div class="stats-grid">
+                <div class="stat-cell"><span class="muted-xs" id="ap-stat-lbl-trades">Trades</span><strong id="stat-total-trades" dir="ltr">0</strong></div>
+                <div class="stat-cell"><span class="muted-xs">برد / Win Rate</span><strong id="stat-win-rate" dir="ltr">--</strong></div>
+                <div class="stat-cell"><span class="muted-xs">پرافیت فکتور</span><strong id="stat-pf" dir="ltr">--</strong></div>
+                <div class="stat-cell"><span class="muted-xs">کل معاملات</span><strong id="stat-all-trades" dir="ltr">0</strong></div>
               </div>
-              <p class="mono-xs center muted" id="open-trade-meta" dir="ltr"></p>
+              <div class="curve-wrap"><canvas id="ap-balance-canvas" class="balance-canvas"></canvas></div>
             </div>
           </div>
 
-          <!-- Paper Stats & Mini Balance Curve -->
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title"><span data-fa>موجودی و آمار</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Balance &amp; Stats</span></span>
-              <span class="gold-balance" id="paper-balance" dir="ltr">$360.00</span>
-            </div>
-
-            <div class="stats-grid">
-              <div class="stat-cell">
-                <span class="muted-xs"><span data-fa>تعداد</span><span class="bi-sep" data-bi> / </span><span data-en>Trades</span></span>
-                <strong id="stat-total-trades" dir="ltr">0</strong>
+          <div class="mode-panel" id="mode-real" hidden>
+            <div class="card lock-card" id="real-mode-card">
+              <div class="lock-icon" aria-hidden="true">🔒</div>
+              <h2 class="lock-title" id="real-mode-title">حالت واقعی قفل است / Real Mode Locked</h2>
+              <p class="lock-reason" id="real-mode-reason">حالت واقعی تا ثبت حداقل <strong>۳۰ معامله بسته‌شده واقعی در حساب مجازی (Paper)</strong> قفل می‌ماند.</p>
+              <div class="lock-progress-wrap">
+                <div class="lock-progress-head" dir="ltr"><span>Paper Progress</span><strong id="real-progress-text">0 / 30</strong></div>
+                <div class="lock-progress-track"><div class="lock-progress-fill" id="real-progress-fill" style="width:0%"></div></div>
               </div>
-              <div class="stat-cell">
-                <span class="muted-xs"><span data-fa>برد</span><span class="bi-sep" data-bi> / </span><span data-en>Win Rate</span></span>
-                <strong id="stat-win-rate" dir="ltr">--</strong>
-              </div>
-              <div class="stat-cell">
-                <span class="muted-xs"><span data-fa>پرافیت فکتور</span><span class="bi-sep" data-bi> / </span><span data-en>PF</span></span>
-                <strong id="stat-pf" dir="ltr">--</strong>
-              </div>
-              <div class="stat-cell">
-                <span class="muted-xs"><span data-fa>بیشترین افت</span><span class="bi-sep" data-bi> / </span><span data-en>Max DD</span></span>
-                <strong id="stat-max-dd" dir="ltr">0.00%</strong>
-              </div>
-            </div>
-
-            <div class="curve-wrap">
-              <canvas id="ap-balance-canvas" class="balance-canvas"></canvas>
+              <button type="button" class="btn btn-gold-outline btn-full" id="goto-connect-btn">صفحه اتصال واقعی / Real Connection</button>
             </div>
           </div>
         </div>
 
-        <!-- MODE 2: BYBIT TESTNET (Backend-only Architecture) -->
-        <div class="mode-panel" id="mode-testnet" hidden>
+        <!-- SUB: REAL CONNECTION PAGE -->
+        <div class="sub-panel" id="sub-connect" hidden>
           <div class="card security-card">
             <div class="card-head">
-              <span class="card-title"><span data-fa>اتصال Bybit Testnet</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Bybit Testnet API</span></span>
-              <span class="backend-pill">
-                <span data-fa>سرور امن</span><span class="bi-sep" data-bi> · </span><span data-en>Backend</span>
-              </span>
+              <span class="card-title">صفحه اتصال واقعی / Real Connection</span>
+              <span class="backend-pill">Bybit API</span>
             </div>
-
             <div class="secure-notice">
               <p class="secure-notice-title">آماده‌سازی سرور امن / Secure server setup needed</p>
-              <p class="secure-notice-desc">
-                <span data-fa>برای امنیت سرمایه شما، هیچ کلید API یا Secret هرگز در مرورگر یا GitHub ذخیره نمی‌شود. تا زمان راه‌اندازی سرور امن، این بخش صرفاً طراحی اتصال است و معامله‌ای ارسال نمی‌کند.</span>
-              </p>
+              <p class="secure-notice-desc">هیچ فیلد واردکردن کلید API در این اپلیکیشن وجود ندارد. کلیدها و Secret هرگز در مرورگر، localStorage یا GitHub ذخیره نمی‌شوند.</p>
             </div>
-
             <div class="backend-status-box">
-              <div class="backend-row">
-                <span><span data-fa>وضعیت سرور</span><span class="bi-sep" data-bi> / </span><span data-en>Backend Status</span></span>
-                <strong class="amber" dir="ltr">NOT CONNECTED</strong>
-              </div>
-              <div class="backend-row">
-                <span><span data-fa>ذخیره کلید در مرورگر</span><span class="bi-sep" data-bi> / </span><span data-en>Browser Keys</span></span>
-                <strong class="green" dir="ltr">DISABLED (SAFE)</strong>
-              </div>
-              <div class="backend-row">
-                <span><span data-fa>متغیرهای موردنیاز سرور</span><span class="bi-sep" data-bi> / </span><span data-en>Server Env</span></span>
-                <strong class="mono-xs" dir="ltr">BYBIT_TESTNET_KEY / SECRET</strong>
-              </div>
+              <div class="backend-row"><span>وضعیت سرور امن</span><strong class="amber" dir="ltr">NOT CONNECTED</strong></div>
+              <div class="backend-row"><span>ذخیره کلید در مرورگر</span><strong class="green" dir="ltr">DISABLED (SAFE)</strong></div>
+              <div class="backend-row"><span>متغیرهای سرور</span><strong class="mono-xs" dir="ltr">BYBIT_API_KEY / SECRET</strong></div>
             </div>
-
             <div class="steps-box">
-              <h3 class="steps-title">مراحل ساخت کلید Bybit Testnet (گام‌به‌گام):</h3>
+              <h3 class="steps-title">راهنمای اتصال واقعی (گام‌به‌گام):</h3>
               <ol class="fa-steps" dir="rtl">
-                <li>به سایت <strong>testnet.bybit.com</strong> بروید و یک حساب آزمایشی بسازید (کاملاً رایگان، بدون پول واقعی).</li>
-                <li>از منوی پروفایل وارد بخش <strong>API Management</strong> شوید و روی <strong>Create New Key</strong> بزنید.</li>
-                <li>نوع کلید را <strong>System-generated API Keys</strong> انتخاب کنید و دسترسی را فقط روی <strong>Read-Write / Trade</strong> بگذارید (گزینه <em>Withdraw</em> را هرگز فعال نکنید).</li>
-                <li>IP سرور امن خود را در بخش <strong>IP Whitelist</strong> وارد کنید تا فقط سرور شما اجازه معامله داشته باشد.</li>
-                <li>کلید <code>API Key</code> و <code>API Secret</code> را فقط در متغیرهای محیطی (<code>.env</code>) سرور امن ذخیره کنید — <strong>هرگز در فرانت‌اند یا GitHub قرار ندهید</strong>.</li>
-                <li>پس از راه‌اندازی سرور واسط HTTPS، آدرس آن سرور به اپلیکیشن متصل می‌شود.</li>
+                <li><strong>مرحله ۱ — ساخت کلید Bybit:</strong> وارد <em>API Management</em> شوید. فقط دسترسی <strong>Trade (معامله)</strong> را فعال کنید، <strong>Withdraw (برداشت) را خاموش (OFF)</strong> بگذارید و <strong>IP Restriction (محدودیت IP) را روشن (ON)</strong> کنید.</li>
+                <li><strong>مرحله ۲ — محل کلیدها:</strong> کلیدها <strong>فقط داخل سرور امن Backend</strong> (فایل <code>.env</code>) ذخیره می‌شوند — هرگز داخل اپ، مرورگر یا GitHub قرار نمی‌گیرند.</li>
+                <li><strong>مرحله ۳ — تست قبل از واقعی:</strong> ابتدا روی <strong>Testnet</strong> تست کنید؛ حالت <strong>Real</strong> فقط پس از ثبت <strong>۳۰ معامله بسته‌شده واقعی مجازی (Paper)</strong> مجاز خواهد بود.</li>
               </ol>
             </div>
           </div>
         </div>
 
-        <!-- MODE 3: REAL (Locked until 30 real closed paper trades) -->
-        <div class="mode-panel" id="mode-real" hidden>
-          <div class="card lock-card" id="real-mode-card">
-            <div class="lock-icon" aria-hidden="true">🔒</div>
-            <h2 class="lock-title" id="real-mode-title">حالت واقعی قفل است / Real Mode Locked</h2>
-            <p class="lock-reason" id="real-mode-reason">
-              برای محافظت از سرمایه شما، حالت واقعی تا ثبت حداقل <strong>۳۰ معامله بسته‌شده واقعی در حساب مجازی (Paper)</strong> قفل می‌ماند. باز شدن قفل با داده جعلی ممکن نیست.
-            </p>
-
-            <div class="lock-progress-wrap">
-              <div class="lock-progress-head" dir="ltr">
-                <span>Paper Trades Progress</span>
-                <strong id="real-progress-text">0 / 30</strong>
+        <!-- SUB: RISK & ALERTS -->
+        <div class="sub-panel" id="sub-risk" hidden>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">ماشین‌حساب حجم / Risk Calculator</span>
+              <span class="symbol-tag" id="calc-symbol-tag" dir="ltr">XAUUSD</span>
+            </div>
+            <form class="form-stack" id="risk-calc-form" novalidate>
+              <div class="form-row-2">
+                <label class="field"><span>موجودی ($)</span><input id="calc-balance" type="number" inputmode="decimal" step="0.01" min="1" value="360" dir="ltr" /></label>
+                <label class="field"><span>ریسک (٪)</span><select id="calc-risk" dir="ltr"><option value="0.25">0.25%</option><option value="0.5" selected>0.5%</option><option value="1">1%</option></select></label>
               </div>
-              <div class="lock-progress-track">
-                <div class="lock-progress-fill" id="real-progress-fill" style="width: 0%"></div>
+              <div class="form-row-2">
+                <label class="field"><span>ورود / Entry</span><input id="calc-entry" type="number" inputmode="decimal" step="any" min="0.000001" placeholder="3636.99" dir="ltr" /></label>
+                <label class="field"><span>حد ضرر / SL</span><input id="calc-sl" type="number" inputmode="decimal" step="any" min="0.000001" placeholder="3630.00" dir="ltr" /></label>
               </div>
-            </div>
-
-            <div class="secure-notice compact">
-              <p class="secure-notice-title">آماده‌سازی سرور امن / Secure Backend Required</p>
-              <p class="secure-notice-desc">
-                <span data-fa>حتی پس از رسیدن به ۳۰ معامله مجازی، اجرای معامله واقعی نیازمند یک سرور امن مستقل برای نگهداری کلیدهای صرافی، محدودیت IP و تأیید دومرحله‌ای است. هیچ وعده سودی وجود ندارد.</span>
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 4: RISK & ALERTS ==================== -->
-      <section class="tab-panel" id="tab-risk" role="tabpanel" aria-labelledby="nav-risk" hidden>
-        <!-- Position Size Calculator -->
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title"><span data-fa>ماشین‌حساب حجم</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Risk Calculator</span></span>
-            <span class="symbol-tag" dir="ltr">XAU/USD</span>
-          </div>
-
-          <form class="form-stack" id="risk-calc-form" novalidate>
-            <div class="form-row-2">
-              <label class="field">
-                <span><span data-fa>موجودی ($)</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Balance</span></span>
-                <input id="calc-balance" type="number" inputmode="decimal" step="0.01" min="1" value="360" dir="ltr" />
-              </label>
-              <label class="field">
-                <span><span data-fa>ریسک (٪)</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Risk %</span></span>
-                <select id="calc-risk" dir="ltr">
-                  <option value="0.25">0.25%</option>
-                  <option value="0.5" selected>0.5%</option>
-                  <option value="1">1%</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="form-row-2">
-              <label class="field">
-                <span><span data-fa>ورود</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Entry</span></span>
-                <input id="calc-entry" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="3636.99" dir="ltr" />
-              </label>
-              <label class="field">
-                <span><span data-fa>حد ضرر</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Stop Loss</span></span>
-                <input id="calc-sl" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="3630.00" dir="ltr" />
-              </label>
-            </div>
-
-            <button type="button" class="btn btn-ghost btn-sm" id="calc-fill-live-btn">
-              <span data-fa>پر کردن با قیمت لحظه‌ای</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Use Live Price</span>
-            </button>
-
-            <p class="form-error" id="calc-error" hidden></p>
-          </form>
-
-          <div class="calc-results" id="calc-results">
-            <div class="calc-res-cell highlight">
-              <span class="muted-xs"><span data-fa>حجم (لات)</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Lot Size</span></span>
-              <strong id="calc-lot" dir="ltr">--</strong>
-            </div>
-            <div class="calc-res-cell">
-              <span class="muted-xs"><span data-fa>اونس</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Ounces</span></span>
-              <strong id="calc-oz" dir="ltr">--</strong>
-            </div>
-            <div class="calc-res-cell">
-              <span class="muted-xs"><span data-fa>حداکثر ضرر</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Max Loss</span></span>
-              <strong class="red" id="calc-max-loss" dir="ltr">--</strong>
-            </div>
-            <div class="calc-res-cell">
-              <span class="muted-xs"><span data-fa>حد سود ۱ / ۲</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">TP1 / TP2</span></span>
-              <strong class="green mono-xs" id="calc-tps" dir="ltr">--</strong>
+              <button type="button" class="btn btn-ghost btn-sm" id="calc-fill-live-btn">پر کردن با قیمت لحظه‌ای / Use Live Price</button>
+              <p class="form-error" id="calc-error" hidden></p>
+            </form>
+            <div class="calc-results">
+              <div class="calc-res-cell highlight"><span class="muted-xs">لات طلا / Lot</span><strong id="calc-lot" dir="ltr">--</strong></div>
+              <div class="calc-res-cell"><span class="muted-xs">واحد / Units</span><strong id="calc-oz" dir="ltr">--</strong></div>
+              <div class="calc-res-cell"><span class="muted-xs">حداکثر ضرر</span><strong class="red" id="calc-max-loss" dir="ltr">--</strong></div>
+              <div class="calc-res-cell"><span class="muted-xs">TP1 / TP2</span><strong class="green mono-xs" id="calc-tps" dir="ltr">--</strong></div>
             </div>
           </div>
-          <p class="disclaimer-xs">
-            <span data-fa>بدون حد ضرر هیچ معامله‌ای مجاز نیست · هر لات استاندارد طلا برابر ۱۰۰ اونس است</span>
-          </p>
-        </div>
 
-        <!-- Alerts & Sound Control -->
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title"><span data-fa>آلارم قیمت و هشدارها</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Alerts</span></span>
-            <span class="alert-status-pill off" id="alert-status-pill">Off</span>
-          </div>
-
-          <form class="form-stack" id="alert-form" novalidate>
-            <label class="field">
-              <span><span data-fa>قیمت هدف ($)</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">Target Price (USD)</span></span>
-              <input id="alert-target-input" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="3650.00" dir="ltr" />
-            </label>
-
-            <div class="direction-toggle" role="group" aria-label="Alert direction">
-              <button type="button" class="dir-btn active" id="dir-above-btn" data-direction="above" aria-pressed="true">
-                <span data-fa>بالاتر از</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Above</span>
-              </button>
-              <button type="button" class="dir-btn" id="dir-below-btn" data-direction="below" aria-pressed="false">
-                <span data-fa>پایین‌تر از</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Below</span>
-              </button>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">آلارم قیمت و هشدارها / Alerts</span>
+              <span class="alert-status-pill off" id="alert-status-pill">Off</span>
             </div>
-
-            <p class="form-error" id="alert-validation" hidden></p>
-
-            <button type="submit" class="btn btn-gold btn-full">
-              <span data-fa>فعال کردن آلارم</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Enable Alert</span>
-            </button>
-          </form>
-
-          <div class="active-alert-panel" id="active-alert-panel" hidden>
-            <div class="active-alert-summary">
-              <p class="active-alert-cond" id="active-alert-condition"></p>
-              <p class="active-alert-sub" id="active-alert-sub"></p>
+            <form class="form-stack" id="alert-form" novalidate>
+              <label class="field"><span>قیمت هدف ($)</span><input id="alert-target-input" type="number" inputmode="decimal" step="any" min="0.000001" placeholder="3650.00" dir="ltr" /></label>
+              <div class="direction-toggle" role="group">
+                <button type="button" class="dir-btn active" id="dir-above-btn" data-direction="above" aria-pressed="true">بالاتر از / Above</button>
+                <button type="button" class="dir-btn" id="dir-below-btn" data-direction="below" aria-pressed="false">پایین‌تر از / Below</button>
+              </div>
+              <p class="form-error" id="alert-validation" hidden></p>
+              <button type="submit" class="btn btn-gold btn-full">فعال کردن آلارم / Enable Alert</button>
+            </form>
+            <div class="active-alert-panel" id="active-alert-panel" hidden>
+              <div class="active-alert-summary">
+                <p class="active-alert-cond" id="active-alert-condition"></p>
+                <p class="active-alert-sub" id="active-alert-sub"></p>
+              </div>
+              <button type="button" class="btn btn-danger-outline btn-full" id="delete-alert-btn">حذف آلارم / Delete Alert</button>
             </div>
-            <button type="button" class="btn btn-danger-outline btn-full" id="delete-alert-btn">
-              <span data-fa>حذف آلارم</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Delete Alert</span>
-            </button>
-          </div>
-
-          <div class="alert-toggles">
-            <label class="toggle-line">
-              <span><span data-fa>هشدار سیگنال جدید</span><span class="bi-sep" data-bi> / </span><span data-en>Signal Alerts</span></span>
-              <input type="checkbox" id="toggle-signal-alert" checked />
-            </label>
-            <label class="toggle-line">
-              <span><span data-fa>هشدار باز/بسته شدن معامله</span><span class="bi-sep" data-bi> / </span><span data-en>Trade Alerts</span></span>
-              <input type="checkbox" id="toggle-trade-alert" checked />
-            </label>
-          </div>
-
-          <div class="sound-test-row">
-            <button type="button" class="btn btn-gold-outline btn-full" id="test-sound-btn">
-              <span data-fa>تست صدا و ویبره</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Test Sound &amp; Vibrate</span>
-            </button>
+            <div class="alert-toggles">
+              <label class="toggle-line"><span>هشدار سیگنال جدید</span><input type="checkbox" id="toggle-signal-alert" checked /></label>
+              <label class="toggle-line"><span>هشدار باز/بسته شدن معامله</span><input type="checkbox" id="toggle-trade-alert" checked /></label>
+            </div>
+            <button type="button" class="btn btn-gold-outline btn-full" id="test-sound-btn">تست صدا و ویبره / Test Sound</button>
             <p class="inline-feedback" id="sound-feedback" role="status" aria-live="polite" hidden></p>
           </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">تاریخچه هشدارها / Alert History</span>
+              <button type="button" class="link-btn" id="clear-alert-history-btn">پاک‌کردن / Clear</button>
+            </div>
+            <p class="empty-list" id="alert-history-empty">هنوز هشداری ثبت نشده است</p>
+            <ul class="item-list" id="alert-history-list" hidden></ul>
+          </div>
         </div>
 
-        <!-- Alert History Log -->
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title"><span data-fa>تاریخچه هشدارها</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Alert History</span></span>
-            <button type="button" class="link-btn" id="clear-alert-history-btn">
-              <span data-fa>پاک‌کردن</span><span class="bi-sep" data-bi> / </span><span data-en>Clear</span>
-            </button>
-          </div>
-          <p class="empty-list" id="alert-history-empty">
-            <span data-fa>هنوز هشداری ثبت نشده است</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">No alerts yet</span>
-          </p>
-          <ul class="item-list" id="alert-history-list" hidden></ul>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 5: JOURNAL ==================== -->
-      <section class="tab-panel" id="tab-journal" role="tabpanel" aria-labelledby="nav-journal" hidden>
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title"><span data-fa>خلاصه هفتگی و آمار واقعی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Weekly Summary</span></span>
-            <button type="button" class="btn btn-gold-outline btn-xs" id="export-journal-btn">
-              <span data-fa>خروجی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Export CSV</span>
-            </button>
-          </div>
-
-          <div class="stats-grid">
-            <div class="stat-cell">
-              <span class="muted-xs"><span data-fa>۷ روز اخیر</span><span class="bi-sep" data-bi> / </span><span data-en>7d Trades</span></span>
-              <strong id="j-weekly-trades" dir="ltr">0</strong>
+        <!-- SUB: JOURNAL -->
+        <div class="sub-panel" id="sub-journal" hidden>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">آمار و خلاصه هفتگی / Stats</span>
+              <button type="button" class="btn btn-gold-outline btn-xs" id="export-journal-btn">خروجی CSV</button>
             </div>
-            <div class="stat-cell">
-              <span class="muted-xs"><span data-fa>سود/زیان هفته</span><span class="bi-sep" data-bi> / </span><span data-en>7d P&amp;L</span></span>
-              <strong id="j-weekly-pnl" dir="ltr">$0.00</strong>
+            <div class="journal-scope-tabs" role="group">
+              <button type="button" class="scope-btn active" id="scope-all-btn" data-scope="ALL">همه بازارها · Total</button>
+              <button type="button" class="scope-btn" id="scope-market-btn" data-scope="MARKET" dir="ltr">XAUUSD</button>
             </div>
-            <div class="stat-cell">
-              <span class="muted-xs"><span data-fa>پرافیت فکتور</span><span class="bi-sep" data-bi> / </span><span data-en>Profit Factor</span></span>
-              <strong id="j-stat-pf" dir="ltr">--</strong>
+            <div class="stats-grid">
+              <div class="stat-cell"><span class="muted-xs">۷ روز اخیر</span><strong id="j-weekly-trades" dir="ltr">0</strong></div>
+              <div class="stat-cell"><span class="muted-xs">سود/زیان هفته</span><strong id="j-weekly-pnl" dir="ltr">$0.00</strong></div>
+              <div class="stat-cell"><span class="muted-xs">نرخ برد</span><strong id="j-stat-wr" dir="ltr">--</strong></div>
+              <div class="stat-cell"><span class="muted-xs">پرافیت فکتور</span><strong id="j-stat-pf" dir="ltr">--</strong></div>
+              <div class="stat-cell"><span class="muted-xs">کل معاملات</span><strong id="j-stat-total" dir="ltr">0</strong></div>
+              <div class="stat-cell"><span class="muted-xs">بیشترین افت</span><strong id="j-stat-dd" dir="ltr">0.00%</strong></div>
             </div>
-            <div class="stat-cell">
-              <span class="muted-xs"><span data-fa>بیشترین افت</span><span class="bi-sep" data-bi> / </span><span data-en>Max DD</span></span>
-              <strong id="j-stat-dd" dir="ltr">0.00%</strong>
+            <div class="curve-wrap">
+              <div class="curve-head"><span class="muted-xs">منحنی موجودی واقعی</span><span class="gold-text mono-xs" id="j-balance-readout" dir="ltr">$360.00</span></div>
+              <canvas id="journal-balance-canvas" class="balance-canvas"></canvas>
             </div>
           </div>
 
-          <div class="curve-wrap">
-            <div class="curve-head">
-              <span class="muted-xs"><span data-fa>منحنی موجودی واقعی</span><span class="bi-sep" data-bi> / </span><span data-en>Equity Curve</span></span>
-              <span class="gold-text mono-xs" id="j-balance-readout" dir="ltr">$360.00</span>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">ژورنال معاملات <span class="muted-xs" id="journal-count" dir="ltr">(0)</span></span>
             </div>
-            <canvas id="journal-balance-canvas" class="balance-canvas"></canvas>
+            <p class="empty-list" id="journal-empty">هنوز معامله بسته‌شده واقعی ثبت نشده است</p>
+            <ul class="item-list" id="journal-list" hidden></ul>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title">
-              <span data-fa>ژورنال معاملات</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Trade Journal</span>
-              <span class="muted-xs" id="journal-count" dir="ltr">(0)</span>
-            </span>
-          </div>
-          <p class="empty-list" id="journal-empty">
-            <span data-fa>هنوز معامله بسته‌شده واقعی ثبت نشده است</span><span class="bi-sep" data-bi> · </span><span data-en dir="ltr">No closed trades yet</span>
-          </p>
-          <ul class="item-list" id="journal-list" hidden></ul>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 6: SETTINGS ==================== -->
-      <section class="tab-panel" id="tab-settings" role="tabpanel" aria-labelledby="nav-settings" hidden>
-        <div class="card">
-          <div class="card-head">
-            <span class="card-title"><span data-fa>تنظیمات</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Settings</span></span>
+        <!-- SUB: SETTINGS -->
+        <div class="sub-panel" id="sub-settings" hidden>
+          <div class="card">
+            <div class="card-head"><span class="card-title">تنظیمات / Settings</span></div>
+            <div class="settings-list">
+              <label class="setting-row"><span>ریسک هر معامله</span><select id="setting-risk" dir="ltr"><option value="0.25">0.25%</option><option value="0.5" selected>0.5%</option><option value="1">1%</option></select></label>
+              <label class="setting-row"><span>سقف ضرر روزانه</span><select id="setting-daily-loss" dir="ltr"><option value="1">1%</option><option value="2" selected>2%</option><option value="3">3%</option><option value="5">5%</option></select></label>
+              <label class="setting-row"><span>تایم‌فریم نمودار</span><select id="setting-timeframe" dir="ltr"><option value="1m">1m</option><option value="5m">5m</option><option value="15m" selected>15m</option><option value="1h">1H</option></select></label>
+              <label class="setting-row"><span>زبان نمایش</span><select id="setting-lang"><option value="bi" selected>فارسی + English</option><option value="fa">فقط فارسی</option><option value="en">English Only</option></select></label>
+              <label class="setting-row"><span>فرمت ساعت دبی</span><select id="setting-clock" dir="ltr"><option value="24" selected>24H</option><option value="12">12H</option></select></label>
+              <label class="toggle-line setting-toggle"><span>صدای هشدارها</span><input type="checkbox" id="setting-sound" checked /></label>
+            </div>
           </div>
 
-          <div class="settings-list">
-            <label class="setting-row">
-              <span><span data-fa>ریسک هر معامله</span><span class="bi-sep" data-bi> / </span><span data-en>Risk per Trade</span></span>
-              <select id="setting-risk" dir="ltr">
-                <option value="0.25">0.25%</option>
-                <option value="0.5" selected>0.5%</option>
-                <option value="1">1%</option>
-              </select>
-            </label>
-
-            <label class="setting-row">
-              <span><span data-fa>سقف ضرر روزانه</span><span class="bi-sep" data-bi> / </span><span data-en>Max Daily Loss</span></span>
-              <select id="setting-daily-loss" dir="ltr">
-                <option value="1">1%</option>
-                <option value="2" selected>2%</option>
-                <option value="3">3%</option>
-                <option value="5">5%</option>
-              </select>
-            </label>
-
-            <label class="setting-row">
-              <span><span data-fa>تایم‌فریم نمودار</span><span class="bi-sep" data-bi> / </span><span data-en>Timeframe</span></span>
-              <select id="setting-timeframe" dir="ltr">
-                <option value="1m" selected>1m</option>
-                <option value="5m">5m</option>
-                <option value="15m">15m</option>
-                <option value="1h">1H</option>
-              </select>
-            </label>
-
-            <label class="setting-row">
-              <span><span data-fa>زبان نمایش</span><span class="bi-sep" data-bi> / </span><span data-en>Language</span></span>
-              <select id="setting-lang">
-                <option value="bi" selected>فارسی + English</option>
-                <option value="fa">فقط فارسی</option>
-                <option value="en">English Only</option>
-              </select>
-            </label>
-
-            <label class="setting-row">
-              <span><span data-fa>فرمت ساعت دبی</span><span class="bi-sep" data-bi> / </span><span data-en>Clock Format</span></span>
-              <select id="setting-clock" dir="ltr">
-                <option value="24" selected>24H</option>
-                <option value="12">12H</option>
-              </select>
-            </label>
-
-            <label class="toggle-line setting-toggle">
-              <span><span data-fa>صدای هشدارها</span><span class="bi-sep" data-bi> / </span><span data-en>Alert Sound</span></span>
-              <input type="checkbox" id="setting-sound" checked />
-            </label>
+          <div class="card danger-zone">
+            <span class="card-title red">ریست حساب مجازی / Reset Paper</span>
+            <p class="disclaimer-xs">موجودی به $360 برمی‌گردد و تاریخچه تمام بازارها پاک می‌شود. حالت واقعی همچنان قفل می‌ماند.</p>
+            <button type="button" class="btn btn-danger-outline btn-full" id="reset-paper-btn">ریست حساب مجازی / Reset Paper Account</button>
           </div>
-        </div>
-
-        <div class="card danger-zone">
-          <span class="card-title red"><span data-fa>ریست حساب مجازی</span><span class="bi-sep" data-bi> / </span><span data-en>Reset Paper Account</span></span>
-          <p class="disclaimer-xs">
-            <span data-fa>موجودی مجازی به $360 برمی‌گردد، معاملات و تاریخچه سیگنال پاک می‌شود. حالت واقعی همچنان قفل می‌ماند.</span>
-          </p>
-          <button type="button" class="btn btn-danger-outline btn-full" id="reset-paper-btn">
-            <span data-fa>ریست حساب مجازی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Reset Paper Account</span>
-          </button>
-        </div>
-
-        <div class="card compact-card">
-          <p class="disclaimer-xs center">
-            <span data-fa>هرنگ تریدینگ · بدون کلید API در مرورگر · بدون وعده سود · فاز ۱ معامله مجازی</span>
-          </p>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation Bar -->
-    <nav class="bottom-nav" role="tablist" aria-label="Main Navigation">
-      <button type="button" class="nav-btn active" id="nav-market" data-tab="market" role="tab" aria-selected="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span data-fa>بازار</span><span data-en-only>Market</span>
+    <!-- Floating AI Robot Button above Bottom Nav -->
+    <button type="button" class="floating-ai-btn" id="floating-ai-btn" aria-label="Open Herang AI Assistant">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true">
+        <rect x="4" y="7" width="16" height="12" rx="4.5" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 3v4M9 12.5h.01M15 12.5h.01M9.5 16h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+
+    <!-- Fixed 5-Tab Bottom Navigation Bar (خانه، ترند، سیگنال، لایو، پروفایل) -->
+    <nav class="bottom-nav-5" role="tablist" aria-label="Main Navigation">
+      <button type="button" class="nav-btn-5 active" id="nav-home" data-tab="home" role="tab" aria-selected="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-5v-6h-4v6H5a1 1 0 01-1-1v-9z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>خانه</span>
       </button>
-      <button type="button" class="nav-btn" id="nav-signals" data-tab="signals" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.4L20 10l-4.5 3.6L17 19l-5-3-5 3 1.5-5.4L4 10l5.8-1.6L12 3z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-        <span data-fa>سیگنال</span><span data-en-only>Signals</span>
+      <button type="button" class="nav-btn-5" id="nav-top50" data-tab="top50" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M5 18V11M10 18V6M15 18v-5M20 18V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>ترند</span>
       </button>
-      <button type="button" class="nav-btn" id="nav-autopilot" data-tab="autopilot" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v4l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        <span data-fa>اتوپایلوت</span><span data-en-only>Auto</span>
+      <button type="button" class="nav-btn-5" id="nav-signals" data-tab="signals" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 3l2.2 5.4L20 10l-4.5 3.6L17 19l-5-3-5 3 1.5-5.4L4 10l5.8-1.6L12 3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>سیگنال</span>
       </button>
-      <button type="button" class="nav-btn" id="nav-risk" data-tab="risk" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M12 3l8 4v5c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V7l8-4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <span data-fa>ریسک</span><span data-en-only>Risk</span>
+      <button type="button" class="nav-btn-5" id="nav-market" data-tab="market" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7h4v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>لایو</span>
       </button>
-      <button type="button" class="nav-btn" id="nav-journal" data-tab="journal" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M9 9h6M9 13h6M9 17h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <span data-fa>ژورنال</span><span data-en-only>Journal</span>
-      </button>
-      <button type="button" class="nav-btn" id="nav-settings" data-tab="settings" role="tab" aria-selected="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9c.2.6.8 1 1.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-        <span data-fa>تنظیم</span><span data-en-only>Set</span>
+      <button type="button" class="nav-btn-5" id="nav-profile" data-tab="profile" role="tab" aria-selected="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M5 20a7 7 0 0114 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span>پروفایل</span>
       </button>
     </nav>
   </div>
 
-  <script src="./app.js?v=6" defer></script>
+  <script src="./app.js?v=8" defer></script>
 </body>
 </html>

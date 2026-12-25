@@ -2,9 +2,15 @@
   "use strict";
 
   const TIME_ZONE = "Asia/Dubai";
+  const GOLD_SYMBOL = "XAUUSD";
   const GOLD_API_URL = "https://api.gold-api.com/price/XAU";
-  const GOLD_POLL_MS = 5000;
-  const GOLD_TIMEOUT_MS = 4500;
+  const BYBIT_BASE = "https://api.bybit.com";
+  const BINANCE_VISION_BASE = "https://data-api.binance.vision";
+
+  const PRICE_POLL_MS = 5000;
+  const FETCH_TIMEOUT_MS = 6500;
+  const TOP50_REFRESH_MS = 60000;
+  const TREND_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
   const MARKET_CLOSED_UNCHANGED_FETCHES = 3;
 
   const PAPER_INITIAL_BALANCE = 360;
@@ -12,18 +18,74 @@
   const XAU_LOT_OUNCES = 100;
   const TP1_R = 1.5;
   const TP2_R = 2.5;
-  const MAX_CANDLES_PER_TF = 160;
+  const MAX_CANDLES_PER_TF = 120;
   const MAX_VISIBLE_CANDLES = 40;
   const MIN_CHART_CANDLES = 5;
-  const MAX_JOURNAL = 200;
-  const MAX_SIGNALS = 100;
+  const MAX_JOURNAL_PER_MKT = 150;
+  const MAX_SIGNALS_PER_MKT = 80;
   const MAX_ALERT_HISTORY = 100;
 
   const TIMEFRAMES = {
-    "1m": 60 * 1000,
-    "5m": 5 * 60 * 1000,
-    "15m": 15 * 60 * 1000,
-    "1h": 60 * 60 * 1000,
+    "1m": { ms: 60 * 1000, bybit: "1", binance: "1m" },
+    "5m": { ms: 5 * 60 * 1000, bybit: "5", binance: "5m" },
+    "15m": { ms: 15 * 60 * 1000, bybit: "15", binance: "15m" },
+    "1h": { ms: 60 * 60 * 1000, bybit: "60", binance: "1h" },
+  };
+
+  const DEFAULT_MARKETS = [GOLD_SYMBOL, "BTCUSDT", "ETHUSDT", "SOLUSDT"];
+
+  // Bilingual names for search (Persian & English)
+  const COIN_NAMES = {
+    XAU: { fa: "طلا", en: "Gold" },
+    BTC: { fa: "بیت‌کوین", en: "Bitcoin" },
+    ETH: { fa: "اتریوم", en: "Ethereum" },
+    SOL: { fa: "سولانا", en: "Solana" },
+    XRP: { fa: "ریپل", en: "Ripple" },
+    BNB: { fa: "بایننس کوین", en: "BNB" },
+    DOGE: { fa: "دوج‌کوین", en: "Dogecoin" },
+    ADA: { fa: "کاردانو", en: "Cardano" },
+    TRX: { fa: "ترون", en: "TRON" },
+    AVAX: { fa: "آوالانچ", en: "Avalanche" },
+    LINK: { fa: "چین‌لینک", en: "Chainlink" },
+    DOT: { fa: "پولکادات", en: "Polkadot" },
+    LTC: { fa: "لایت‌کوین", en: "Litecoin" },
+    BCH: { fa: "بیت‌کوین کش", en: "Bitcoin Cash" },
+    UNI: { fa: "یونی‌سواپ", en: "Uniswap" },
+    SHIB: { fa: "شیبا", en: "Shiba Inu" },
+    PEPE: { fa: "پپه", en: "Pepe" },
+    SUI: { fa: "سویی", en: "Sui" },
+    TON: { fa: "تون‌کوین", en: "Toncoin" },
+    MATIC: { fa: "پالیگان", en: "Polygon" },
+    POL: { fa: "پالیگان", en: "Polygon" },
+    NEAR: { fa: "نیر", en: "Near" },
+    APT: { fa: "آپتوس", en: "Aptos" },
+    ARB: { fa: "آربیتروم", en: "Arbitrum" },
+    OP: { fa: "آپتیمیزم", en: "Optimism" },
+    ATOM: { fa: "کازماس", en: "Cosmos" },
+    XLM: { fa: "استلار", en: "Stellar" },
+    ETC: { fa: "اتریوم کلاسیک", en: "Ethereum Classic" },
+    FIL: { fa: "فایل‌کوین", en: "Filecoin" },
+    HBAR: { fa: "هدرا", en: "Hedera" },
+    AAVE: { fa: "آوه", en: "Aave" },
+    ICP: { fa: "اینترنت کامپیوتر", en: "Internet Computer" },
+    INJ: { fa: "اینجکتیو", en: "Injective" },
+    FTM: { fa: "فانتوم", en: "Fantom" },
+    WIF: { fa: "داگ‌ویف‌هت", en: "dogwifhat" },
+    BONK: { fa: "بانک", en: "Bonk" },
+    FLOKI: { fa: "فلوکی", en: "Floki" },
+    ZEC: { fa: "زی‌کش", en: "Zcash" },
+    XMR: { fa: "مونرو", en: "Monero" },
+    ALGO: { fa: "الگوراند", en: "Algorand" },
+    VET: { fa: "ویچین", en: "VeChain" },
+    USDC: { fa: "یواس‌دی کوین", en: "USD Coin" },
+    FDUSD: { fa: "اف‌دی‌یواس‌دی", en: "First Digital USD" },
+    ENA: { fa: "اتنا", en: "Ethena" },
+    RENDER: { fa: "رندر", en: "Render" },
+    FET: { fa: "فت", en: "Fetch.ai" },
+    TAO: { fa: "بیت‌تنسور", en: "Bittensor" },
+    SEI: { fa: "سی", en: "Sei" },
+    RUNE: { fa: "تورچین", en: "THORChain" },
+    MKR: { fa: "میکر", en: "Maker" },
   };
 
   const KEYS = {
@@ -31,21 +93,28 @@
     RECORD: "herang_last_record",
     ALERT: "herang_price_alert",
     ALERT_HISTORY: "herang_alert_history",
-    CANDLES_TF: "herang_candles_tf_v1",
+    ACTIVE_MARKET: "herang_active_market_v1",
+    CANDLES_GOLD: "herang_candles_tf_v1",
     LEGACY_CANDLES: "herang_ap_candles",
-    AP_ENABLED: "herang_ap_enabled",
+    AP_ENABLED_MAP: "herang_ap_enabled_map_v1",
+    LEGACY_AP_ENABLED: "herang_ap_enabled",
     BALANCE: "herang_ap_balance",
-    OPEN_TRADE: "herang_ap_open_trade",
-    JOURNAL: "herang_ap_journal",
-    LAST_SIG_CANDLE: "herang_ap_last_signal_candle",
-    SIGNALS: "herang_signal_history_v1",
+    OPEN_TRADES_MAP: "herang_open_trades_map_v1",
+    LEGACY_OPEN_TRADE: "herang_ap_open_trade",
+    JOURNALS_MAP: "herang_journals_map_v1",
+    LEGACY_JOURNAL: "herang_ap_journal",
+    SIGNALS_MAP: "herang_signals_map_v1",
+    LEGACY_SIGNALS: "herang_signal_history_v1",
+    LAST_SIG_MAP: "herang_last_sig_map_v1",
     SETTINGS: "herang_settings_v1",
+    FAVS: "herang_fav_coins_v1",
+    TREND_CACHE: "herang_top50_trend_cache_v1",
   };
 
   const $ = (id) => document.getElementById(id);
 
   // Formatters
-  const fmtUSD = new Intl.NumberFormat("en-US", {
+  const fmtUSD2 = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     minimumFractionDigits: 2,
@@ -53,45 +122,61 @@
   });
 
   const fmtTime24 = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
+    timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
   });
-
   const fmtTime12 = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: true,
+    timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true,
   });
-
   const fmtDateEn = new Intl.DateTimeFormat("en-GB", {
-    timeZone: TIME_ZONE,
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+    timeZone: TIME_ZONE, weekday: "short", day: "numeric", month: "short", year: "numeric",
   });
-
   const fmtDateFa = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
-    timeZone: TIME_ZONE,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
+    timeZone: TIME_ZONE, weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
-
   const fmtIsoDay = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
   });
 
-  // Safe storage helpers
+  function baseOf(symbol) {
+    if (symbol === GOLD_SYMBOL) return "XAU";
+    return symbol.endsWith("USDT") ? symbol.slice(0, -4) : symbol;
+  }
+
+  function coinNameInfo(symbol) {
+    const base = baseOf(symbol);
+    return COIN_NAMES[base] || { fa: base, en: base };
+  }
+
+  function priceDecimals(val) {
+    if (!Number.isFinite(val)) return 2;
+    const abs = Math.abs(val);
+    if (abs >= 100) return 2;
+    if (abs >= 1) return 3;
+    if (abs >= 0.01) return 4;
+    if (abs >= 0.0001) return 6;
+    return 8;
+  }
+
+  function fmtCoinPrice(val, withDollar = true) {
+    if (!Number.isFinite(val)) return "--";
+    const d = priceDecimals(val);
+    const num = val.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return withDollar ? `$${num}` : num;
+  }
+
+  function fmtCompactVol(val) {
+    if (!Number.isFinite(val)) return "--";
+    if (val >= 1e9) return `$${(val / 1e9).toFixed(2)}B`;
+    if (val >= 1e6) return `$${(val / 1e6).toFixed(1)}M`;
+    if (val >= 1e3) return `$${(val / 1e3).toFixed(0)}K`;
+    return `$${val.toFixed(0)}`;
+  }
+
+  function fmtSignedUSD(val) {
+    const r = Math.round(val * 100) / 100;
+    return `${r >= 0 ? "+" : "-"}${fmtUSD2.format(Math.abs(r))}`;
+  }
+
   function loadJSON(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -108,7 +193,7 @@
       if (val === null || val === undefined) localStorage.removeItem(key);
       else localStorage.setItem(key, JSON.stringify(val));
     } catch {
-      // Ignore quota/private mode errors
+      // Ignore quota/storage errors
     }
   }
 
@@ -116,7 +201,7 @@
   let settings = {
     riskPct: 0.5,
     maxDailyLossPct: 2,
-    timeframe: "1m",
+    timeframe: "15m",
     lang: "bi",
     clock24: true,
     soundEnabled: true,
@@ -124,52 +209,85 @@
     tradeAlerts: true,
   };
 
-  let candlesByTf = { "1m": [], "5m": [], "15m": [], "1h": [] };
-  let previousGoldPrice = null;
-  let lastGoldPrice = null;
-  let lastGoldFetchedAt = null;
-  let unchangedFetchCount = 0;
-  let marketStatus = "unknown"; // unknown | checking | open | closed
-  let isFetchingGold = false;
-  let goldPollTimer = null;
-  let goldFlashTimer = null;
+  let activeMarket = GOLD_SYMBOL;
+  let cryptoProvider = null; // null | "bybit" | "binance_vision"
+  let cryptoProviderLabel = "Bybit Public";
+  let candlesByMarket = { XAUUSD: { "1m": [], "5m": [], "15m": [], "1h": [] } };
+
+  let marketState = {}; // per symbol: { prevPrice, lastPrice, lastFetchedAt, unchanged, status, sourceLabel }
+  let pricePollTimer = null;
+  let isFetchingPrice = false;
+  let priceFlashTimer = null;
   let tickTimer = null;
   let lastDateKey = "";
 
+  // Top 50 state
+  let top50Coins = [];
+  let top50Source = "Bybit Public";
+  let top50LastUpdated = null;
+  let top50Timer = null;
+  let top50Search = "";
+  let top50Sort = "volume"; // "volume" | "confidence"
+  let favorites = [];
+  let trendCache = {}; // { [symbol]: { trend, confidence, rsi14, ema9, ema21, spreadPct, signal, fetchedAt } }
+  let trendBatchRunning = false;
+  let trendBatchGen = 0;
+  let scannerRunning = false;
+  let seenScannerSignals = new Set();
+
+  // Alerts & Audio
   let currentAlert = null;
   let alertDirection = "above";
   let alertHistory = [];
   let audioCtx = null;
 
-  let autopilotEnabled = false;
+  // Autopilot & Journals (per market + total)
+  let apEnabledByMarket = {};
+  let openTradesByMarket = {};
+  let journalsByMarket = {};
+  let signalsByMarket = {};
+  let lastSigKeyByMarket = {};
   let emergencyStopped = false;
   let dailyLossHaltedDay = null;
   let paperBalance = PAPER_INITIAL_BALANCE;
-  let openTrade = null;
-  let journal = [];
-  let signalHistory = [];
-  let lastSignalKey = null;
-  let activeTab = "market";
-  let activeMode = "paper";
+  let journalScope = "ALL"; // "ALL" | "MARKET"
 
+  let activeTab = "market";
   let resetArmed = false;
   let resetTimer = null;
 
-  // Time formatting helpers
+  function ensureMarketBuckets(symbol) {
+    if (!candlesByMarket[symbol]) {
+      candlesByMarket[symbol] = { "1m": [], "5m": [], "15m": [], "1h": [] };
+    }
+    if (!marketState[symbol]) {
+      marketState[symbol] = {
+        prevPrice: null,
+        lastPrice: null,
+        lastFetchedAt: null,
+        unchanged: 0,
+        status: symbol === GOLD_SYMBOL ? "unknown" : "open",
+        sourceLabel: symbol === GOLD_SYMBOL ? "gold-api.com" : cryptoProviderLabel,
+      };
+    }
+    if (!Array.isArray(journalsByMarket[symbol])) journalsByMarket[symbol] = [];
+    if (!Array.isArray(signalsByMarket[symbol])) signalsByMarket[symbol] = [];
+  }
+
+  function isCrypto(symbol) {
+    return symbol !== GOLD_SYMBOL;
+  }
+
   function getTimeParts(date, is24) {
     const map = {};
-    for (const part of (is24 ? fmtTime24 : fmtTime12).formatToParts(date)) {
-      map[part.type] = part.value;
-    }
+    for (const part of (is24 ? fmtTime24 : fmtTime12).formatToParts(date)) map[part.type] = part.value;
     return map;
   }
 
   function formatDubaiTime(date, withSec = true) {
     const p = getTimeParts(date, settings.clock24);
     const period = !settings.clock24 && p.dayPeriod ? ` ${p.dayPeriod.toUpperCase()}` : "";
-    return withSec
-      ? `${p.hour}:${p.minute}:${p.second}${period}`
-      : `${p.hour}:${p.minute}${period}`;
+    return withSec ? `${p.hour}:${p.minute}:${p.second}${period}` : `${p.hour}:${p.minute}${period}`;
   }
 
   function formatDubaiDateFa(date) {
@@ -178,113 +296,99 @@
     return `${p.weekday}، ${p.day} ${p.month} ${p.year}`;
   }
 
-  function formatSignedUSD(val) {
-    const r = Math.round(val * 100) / 100;
-    return `${r >= 0 ? "+" : "-"}${fmtUSD.format(Math.abs(r))}`;
-  }
-
-  function formatPriceNum(val) {
-    return val.toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  }
-
-  // Load persisted state cleanly
+  // Init & migrate existing localStorage data cleanly
   function initState() {
     const savedSettings = loadJSON(KEYS.SETTINGS, null);
     if (savedSettings && typeof savedSettings === "object") {
-      if ([0.25, 0.5, 1].includes(Number(savedSettings.riskPct))) {
-        settings.riskPct = Number(savedSettings.riskPct);
-      }
-      if ([1, 2, 3, 5].includes(Number(savedSettings.maxDailyLossPct))) {
-        settings.maxDailyLossPct = Number(savedSettings.maxDailyLossPct);
-      }
-      if (TIMEFRAMES[savedSettings.timeframe]) {
-        settings.timeframe = savedSettings.timeframe;
-      }
-      if (["bi", "fa", "en"].includes(savedSettings.lang)) {
-        settings.lang = savedSettings.lang;
-      }
+      if ([0.25, 0.5, 1].includes(Number(savedSettings.riskPct))) settings.riskPct = Number(savedSettings.riskPct);
+      if ([1, 2, 3, 5].includes(Number(savedSettings.maxDailyLossPct))) settings.maxDailyLossPct = Number(savedSettings.maxDailyLossPct);
+      if (TIMEFRAMES[savedSettings.timeframe]) settings.timeframe = savedSettings.timeframe;
+      if (["bi", "fa", "en"].includes(savedSettings.lang)) settings.lang = savedSettings.lang;
       if (typeof savedSettings.clock24 === "boolean") settings.clock24 = savedSettings.clock24;
       if (typeof savedSettings.soundEnabled === "boolean") settings.soundEnabled = savedSettings.soundEnabled;
       if (typeof savedSettings.signalAlerts === "boolean") settings.signalAlerts = savedSettings.signalAlerts;
       if (typeof savedSettings.tradeAlerts === "boolean") settings.tradeAlerts = savedSettings.tradeAlerts;
-    } else {
-      try {
-        if (localStorage.getItem(KEYS.FORMAT) === "12") settings.clock24 = false;
-      } catch {
-        // Ignore
-      }
     }
 
-    const savedTf = loadJSON(KEYS.CANDLES_TF, null);
-    if (savedTf && typeof savedTf === "object") {
+    const savedActive = loadJSON(KEYS.ACTIVE_MARKET, GOLD_SYMBOL);
+    if (typeof savedActive === "string" && savedActive.length >= 5) activeMarket = savedActive;
+
+    // Gold candles migration
+    const savedGoldTf = loadJSON(KEYS.CANDLES_GOLD, null);
+    if (savedGoldTf && typeof savedGoldTf === "object") {
       for (const tf of Object.keys(TIMEFRAMES)) {
-        if (Array.isArray(savedTf[tf])) {
-          candlesByTf[tf] = savedTf[tf]
-            .filter((c) => c && Number.isFinite(c.t) && Number.isFinite(c.o) && Number.isFinite(c.h) && Number.isFinite(c.l) && Number.isFinite(c.c))
+        if (Array.isArray(savedGoldTf[tf])) {
+          candlesByMarket[GOLD_SYMBOL][tf] = savedGoldTf[tf]
+            .filter((c) => c && Number.isFinite(c.t) && Number.isFinite(c.c))
             .slice(-MAX_CANDLES_PER_TF);
         }
       }
     } else {
-      // Migrate legacy 1m candles from earlier version
       const legacy = loadJSON(KEYS.LEGACY_CANDLES, []);
-      if (Array.isArray(legacy) && legacy.length > 0) {
-        candlesByTf["1m"] = legacy
-          .filter((c) => c && Number.isFinite(c.t) && Number.isFinite(c.o) && Number.isFinite(c.h) && Number.isFinite(c.l) && Number.isFinite(c.c))
+      if (Array.isArray(legacy)) {
+        candlesByMarket[GOLD_SYMBOL]["1m"] = legacy
+          .filter((c) => c && Number.isFinite(c.t) && Number.isFinite(c.c))
           .slice(-MAX_CANDLES_PER_TF);
       }
     }
 
-    try {
-      autopilotEnabled = localStorage.getItem(KEYS.AP_ENABLED) === "1";
-    } catch {
-      autopilotEnabled = false;
+    // Balance
+    const bal = loadJSON(KEYS.BALANCE, PAPER_INITIAL_BALANCE);
+    paperBalance = typeof bal === "number" && Number.isFinite(bal) && bal >= 0 ? Math.round(bal * 100) / 100 : PAPER_INITIAL_BALANCE;
+
+    // Per-market autopilot maps (with legacy migration into XAUUSD)
+    const savedAp = loadJSON(KEYS.AP_ENABLED_MAP, null);
+    if (savedAp && typeof savedAp === "object") apEnabledByMarket = savedAp;
+    else {
+      try {
+        if (localStorage.getItem(KEYS.LEGACY_AP_ENABLED) === "1") apEnabledByMarket[GOLD_SYMBOL] = true;
+      } catch {}
     }
 
-    const bal = loadJSON(KEYS.BALANCE, PAPER_INITIAL_BALANCE);
-    paperBalance = typeof bal === "number" && Number.isFinite(bal) && bal >= 0
-      ? Math.round(bal * 100) / 100
-      : PAPER_INITIAL_BALANCE;
+    const savedOpen = loadJSON(KEYS.OPEN_TRADES_MAP, null);
+    if (savedOpen && typeof savedOpen === "object") openTradesByMarket = savedOpen;
+    else {
+      const legOpen = loadJSON(KEYS.LEGACY_OPEN_TRADE, null);
+      if (legOpen && legOpen.side) openTradesByMarket[GOLD_SYMBOL] = { ...legOpen, symbol: GOLD_SYMBOL };
+    }
 
-    const savedOpen = loadJSON(KEYS.OPEN_TRADE, null);
-    openTrade =
-      savedOpen &&
-      (savedOpen.side === "BUY" || savedOpen.side === "SELL") &&
-      Number.isFinite(savedOpen.entry) &&
-      Number.isFinite(savedOpen.sl) &&
-      Number.isFinite(savedOpen.tp1) &&
-      Number.isFinite(savedOpen.units)
-        ? savedOpen
-        : null;
+    const savedJournals = loadJSON(KEYS.JOURNALS_MAP, null);
+    if (savedJournals && typeof savedJournals === "object") journalsByMarket = savedJournals;
+    else {
+      const legJ = loadJSON(KEYS.LEGACY_JOURNAL, []);
+      if (Array.isArray(legJ) && legJ.length > 0) {
+        journalsByMarket[GOLD_SYMBOL] = legJ.map((t) => ({ ...t, symbol: t.symbol || GOLD_SYMBOL }));
+      }
+    }
 
-    const savedJournal = loadJSON(KEYS.JOURNAL, []);
-    journal = Array.isArray(savedJournal) ? savedJournal.slice(0, MAX_JOURNAL) : [];
+    const savedSigs = loadJSON(KEYS.SIGNALS_MAP, null);
+    if (savedSigs && typeof savedSigs === "object") signalsByMarket = savedSigs;
+    else {
+      const legS = loadJSON(KEYS.LEGACY_SIGNALS, []);
+      if (Array.isArray(legS) && legS.length > 0) {
+        signalsByMarket[GOLD_SYMBOL] = legS.map((s) => ({ ...s, symbol: s.symbol || GOLD_SYMBOL }));
+      }
+    }
 
-    const savedSignals = loadJSON(KEYS.SIGNALS, []);
-    signalHistory = Array.isArray(savedSignals) ? savedSignals.slice(0, MAX_SIGNALS) : [];
+    lastSigKeyByMarket = loadJSON(KEYS.LAST_SIG_MAP, {}) || {};
 
-    const savedAlert = loadJSON(KEYS.ALERT, null);
-    currentAlert =
-      savedAlert && Number.isFinite(savedAlert.target) && savedAlert.target > 0 && (savedAlert.direction === "above" || savedAlert.direction === "below")
-        ? savedAlert
-        : null;
+    const savedFavs = loadJSON(KEYS.FAVS, []);
+    favorites = Array.isArray(savedFavs) ? savedFavs.filter((x) => typeof x === "string") : [];
 
+    const savedTrendCache = loadJSON(KEYS.TREND_CACHE, {});
+    trendCache = savedTrendCache && typeof savedTrendCache === "object" ? savedTrendCache : {};
+
+    currentAlert = loadJSON(KEYS.ALERT, null);
     const savedAlertHist = loadJSON(KEYS.ALERT_HISTORY, []);
     alertHistory = Array.isArray(savedAlertHist) ? savedAlertHist.slice(0, MAX_ALERT_HISTORY) : [];
 
-    const savedSigKey = loadJSON(KEYS.LAST_SIG_CANDLE, null);
-    lastSignalKey = typeof savedSigKey === "string" ? savedSigKey : null;
+    for (const m of DEFAULT_MARKETS) ensureMarketBuckets(m);
+    ensureMarketBuckets(activeMarket);
   }
 
   function persistSettings() {
     saveJSON(KEYS.SETTINGS, settings);
-    try {
-      localStorage.setItem(KEYS.FORMAT, settings.clock24 ? "24" : "12");
-    } catch {
-      // Ignore
-    }
+    try { localStorage.setItem(KEYS.FORMAT, settings.clock24 ? "24" : "12"); } catch {}
   }
 
   // Audio & Vibration & Global Banner
@@ -295,19 +399,12 @@
       if (!audioCtx) audioCtx = new AudioCtx();
       if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
       return audioCtx;
-    } catch {
-      return null;
-    }
+    } catch { return null; }
   }
 
   function vibratePhone() {
     if (navigator.vibrate) {
-      try {
-        navigator.vibrate([220, 100, 220, 100, 220, 100, 220, 100, 220]);
-        return true;
-      } catch {
-        return false;
-      }
+      try { navigator.vibrate([220, 100, 220, 100, 220, 100, 220, 100, 220]); return true; } catch {}
     }
     return false;
   }
@@ -338,59 +435,174 @@
         osc.stop(e + 0.02);
       }
       return true;
-    } catch {
-      return false;
-    }
+    } catch { return false; }
   }
 
   function showGlobalBanner(kind, title, detail) {
-    const banner = $("global-banner");
-    if (!banner) return;
-    banner.className = `global-banner ${kind}`;
+    const b = $("global-banner");
+    if (!b) return;
+    b.className = `global-banner ${kind}`;
     $("global-banner-title").textContent = title;
     $("global-banner-detail").textContent = detail || "";
-    banner.hidden = false;
+    b.hidden = false;
   }
 
   function logAlertEvent(type, title, detail = "") {
-    alertHistory.unshift({
-      id: Date.now() + Math.random(),
-      type,
-      title,
-      detail,
-      at: new Date().toISOString(),
-    });
-    if (alertHistory.length > MAX_ALERT_HISTORY) {
-      alertHistory = alertHistory.slice(0, MAX_ALERT_HISTORY);
-    }
+    alertHistory.unshift({ id: Date.now() + Math.random(), type, title, detail, at: new Date().toISOString() });
+    if (alertHistory.length > MAX_ALERT_HISTORY) alertHistory = alertHistory.slice(0, MAX_ALERT_HISTORY);
     saveJSON(KEYS.ALERT_HISTORY, alertHistory);
     renderAlertHistory();
   }
 
-  // Real multi-timeframe candle aggregation (no fake data)
-  function recordRealTick(price, fetchedAt) {
-    const ms = fetchedAt.getTime();
-    for (const [tf, dur] of Object.entries(TIMEFRAMES)) {
-      const arr = candlesByTf[tf];
-      const bucket = Math.floor(ms / dur) * dur;
-      const last = arr[arr.length - 1];
-      if (!last || last.t !== bucket) {
-        arr.push({ t: bucket, o: price, h: price, l: price, c: price, ticks: 1 });
-        if (arr.length > MAX_CANDLES_PER_TF) {
-          candlesByTf[tf] = arr.slice(-MAX_CANDLES_PER_TF);
-        }
-      } else {
-        last.h = Math.max(last.h, price);
-        last.l = Math.min(last.l, price);
-        last.c = price;
-        last.ticks = (last.ticks || 1) + 1;
+  // Timeout fetch helper
+  async function fetchJSONWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.status = res.status;
+        throw err;
       }
+      return await res.json();
+    } finally {
+      clearTimeout(t);
     }
-    saveJSON(KEYS.CANDLES_TF, candlesByTf);
-    saveJSON(KEYS.LEGACY_CANDLES, candlesByTf["1m"].slice(-120));
   }
 
-  // Indicators (EMA & Wilder RSI 14)
+  // ==================== PUBLIC CRYPTO API (Bybit primary, Binance Vision fallback) ====================
+  async function fetchCryptoKlines(symbol, tf, limit = 100) {
+    const spec = TIMEFRAMES[tf] || TIMEFRAMES["15m"];
+
+    const tryBybit = async () => {
+      const url = `${BYBIT_BASE}/v5/market/kline?category=spot&symbol=${encodeURIComponent(symbol)}&interval=${spec.bybit}&limit=${limit}`;
+      const data = await fetchJSONWithTimeout(url);
+      if (data?.retCode !== 0 || !Array.isArray(data?.result?.list)) {
+        throw new Error("Bybit kline bad payload");
+      }
+      // Bybit returns newest first -> reverse to chronological
+      const rows = [...data.result.list].reverse().map((r) => ({
+        t: Number(r[0]),
+        o: Number(r[1]),
+        h: Number(r[2]),
+        l: Number(r[3]),
+        c: Number(r[4]),
+      })).filter((c) => Number.isFinite(c.t) && Number.isFinite(c.c) && c.c > 0);
+      if (rows.length === 0) throw new Error("Empty Bybit klines");
+      cryptoProvider = "bybit";
+      cryptoProviderLabel = "Bybit Public";
+      return { candles: rows, source: "Bybit Public" };
+    };
+
+    const tryBinanceVision = async () => {
+      const url = `${BINANCE_VISION_BASE}/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${spec.binance}&limit=${limit}`;
+      const data = await fetchJSONWithTimeout(url);
+      if (!Array.isArray(data) || data.length === 0) throw new Error("Empty Binance Vision klines");
+      const rows = data.map((r) => ({
+        t: Number(r[0]),
+        o: Number(r[1]),
+        h: Number(r[2]),
+        l: Number(r[3]),
+        c: Number(r[4]),
+      })).filter((c) => Number.isFinite(c.t) && Number.isFinite(c.c) && c.c > 0);
+      if (rows.length === 0) throw new Error("Invalid Binance Vision klines");
+      if (!cryptoProvider) {
+        cryptoProvider = "binance_vision";
+        cryptoProviderLabel = "Binance Vision";
+      }
+      return { candles: rows, source: "Binance Vision" };
+    };
+
+    if (cryptoProvider === "binance_vision") {
+      return await tryBinanceVision();
+    }
+    try {
+      return await tryBybit();
+    } catch {
+      cryptoProvider = "binance_vision";
+      cryptoProviderLabel = "Binance Vision";
+      return await tryBinanceVision();
+    }
+  }
+
+  async function fetchCryptoTickerPrice(symbol) {
+    const tryBybit = async () => {
+      const data = await fetchJSONWithTimeout(`${BYBIT_BASE}/v5/market/tickers?category=spot&symbol=${encodeURIComponent(symbol)}`);
+      const row = data?.result?.list?.[0];
+      const p = Number(row?.lastPrice);
+      if (data?.retCode !== 0 || !Number.isFinite(p) || p <= 0) throw new Error("Bad Bybit ticker");
+      cryptoProvider = "bybit";
+      cryptoProviderLabel = "Bybit Public";
+      return { price: p, source: "Bybit Public" };
+    };
+    const tryBinance = async () => {
+      const data = await fetchJSONWithTimeout(`${BINANCE_VISION_BASE}/api/v3/ticker/price?symbol=${encodeURIComponent(symbol)}`);
+      const p = Number(data?.price);
+      if (!Number.isFinite(p) || p <= 0) throw new Error("Bad Binance ticker");
+      return { price: p, source: "Binance Vision" };
+    };
+
+    if (cryptoProvider === "binance_vision") return await tryBinance();
+    try {
+      return await tryBybit();
+    } catch {
+      cryptoProvider = "binance_vision";
+      cryptoProviderLabel = "Binance Vision";
+      return await tryBinance();
+    }
+  }
+
+  async function fetchTop50Tickers() {
+    const tryBybit = async () => {
+      const data = await fetchJSONWithTimeout(`${BYBIT_BASE}/v5/market/tickers?category=spot`, 9000);
+      if (data?.retCode !== 0 || !Array.isArray(data?.result?.list)) throw new Error("Bad Bybit tickers");
+      const list = data.result.list
+        .filter((x) => typeof x.symbol === "string" && x.symbol.endsWith("USDT") && Number(x.turnover24h) > 0 && Number(x.lastPrice) > 0)
+        .map((x) => ({
+          symbol: x.symbol,
+          price: Number(x.lastPrice),
+          changePct: Number(x.price24hPcnt) * 100,
+          turnover: Number(x.turnover24h),
+        }))
+        .sort((a, b) => b.turnover - a.turnover)
+        .slice(0, 50)
+        .map((c, idx) => ({ ...c, rank: idx + 1 }));
+      cryptoProvider = "bybit";
+      cryptoProviderLabel = "Bybit Public";
+      return { coins: list, source: "Bybit Public" };
+    };
+
+    const tryBinance = async () => {
+      const data = await fetchJSONWithTimeout(`${BINANCE_VISION_BASE}/api/v3/ticker/24hr`, 9000);
+      if (!Array.isArray(data)) throw new Error("Bad Binance 24hr tickers");
+      const list = data
+        .filter((x) => typeof x.symbol === "string" && x.symbol.endsWith("USDT") && Number(x.quoteVolume) > 0 && Number(x.lastPrice) > 0)
+        .map((x) => ({
+          symbol: x.symbol,
+          price: Number(x.lastPrice),
+          changePct: Number(x.priceChangePercent),
+          turnover: Number(x.quoteVolume),
+        }))
+        .sort((a, b) => b.turnover - a.turnover)
+        .slice(0, 50)
+        .map((c, idx) => ({ ...c, rank: idx + 1 }));
+      cryptoProvider = "binance_vision";
+      cryptoProviderLabel = "Binance Vision";
+      return { coins: list, source: "Binance Vision" };
+    };
+
+    if (cryptoProvider === "binance_vision") return await tryBinance();
+    try {
+      return await tryBybit();
+    } catch {
+      cryptoProvider = "binance_vision";
+      cryptoProviderLabel = "Binance Vision";
+      return await tryBinance();
+    }
+  }
+
+  // ==================== INDICATORS & SIGNAL ENGINE ====================
   function computeEMASeries(closes, period) {
     const out = new Array(closes.length).fill(null);
     if (closes.length < period) return out;
@@ -428,8 +640,9 @@
     return out;
   }
 
-  function getTfIndicators(tf) {
-    const arr = candlesByTf[tf] || [];
+  function getTfIndicators(symbol, tf) {
+    ensureMarketBuckets(symbol);
+    const arr = candlesByMarket[symbol][tf] || [];
     const closes = arr.map((c) => c.c);
     const ema9Series = computeEMASeries(closes, 9);
     const ema21Series = computeEMASeries(closes, 21);
@@ -440,40 +653,79 @@
     const ema21 = len >= 21 ? ema21Series[len - 1] : null;
     const prevEma21 = len >= 22 ? ema21Series[len - 2] : null;
     const rsi14 = len >= 15 ? rsiSeries[len - 1] : null;
+    const st = marketState[symbol];
     let trend = "none";
-    if (ema9 !== null && ema21 !== null && marketStatus !== "closed") {
+    if (ema9 !== null && ema21 !== null && !(symbol === GOLD_SYMBOL && st.status === "closed")) {
       if (ema9 > ema21) trend = "up";
       else if (ema9 < ema21) trend = "down";
     }
+    return { count: len, ema9, prevEma9, ema21, prevEma21, rsi14, ema9Series, ema21Series, rsiSeries, trend };
+  }
+
+  // Exact 15m Trend + Confidence (0/3 .. 3/3) calculation used for BOTH Top 50 rows & Scanner!
+  // Conditions:
+  //   1) EMA trend direction (EMA 9 > EMA 21 Bullish, EMA 9 < EMA 21 Bearish)
+  //   2) RSI confirmation (Bullish 50-70, Bearish 30-50)
+  //   3) Price above/below EMA 21 (Bullish price > EMA21, Bearish price < EMA21)
+  function computeTrendConfidenceFromCandles(candles15m) {
+    if (!Array.isArray(candles15m) || candles15m.length < 21) return null;
+    const closes = candles15m.map((c) => c.c);
+    const ema9Arr = computeEMASeries(closes, 9);
+    const ema21Arr = computeEMASeries(closes, 21);
+    const rsiArr = computeRSISeries(closes, 14);
+    const ema9 = ema9Arr[ema9Arr.length - 1];
+    const ema21 = ema21Arr[ema21Arr.length - 1];
+    const rsi14 = rsiArr[rsiArr.length - 1];
+    const lastPrice = closes[closes.length - 1];
+    if (ema9 === null || ema21 === null || rsi14 === null || !Number.isFinite(lastPrice)) return null;
+
+    let trend = "neutral";
+    if (ema9 > ema21) trend = "up";
+    else if (ema9 < ema21) trend = "down";
+
+    let confidence = 0;
+    if (trend === "up") {
+      confidence += 1; // 1. EMA trend direction
+      if (rsi14 >= 50 && rsi14 <= 70) confidence += 1; // 2. RSI confirmation
+      if (lastPrice > ema21) confidence += 1; // 3. Price above EMA 21
+    } else if (trend === "down") {
+      confidence += 1;
+      if (rsi14 >= 30 && rsi14 <= 50) confidence += 1;
+      if (lastPrice < ema21) confidence += 1;
+    }
+
+    const spreadPct = ema21 !== 0 ? (Math.abs(ema9 - ema21) / ema21) * 100 : 0;
+    const signal = confidence === 3 ? (trend === "up" ? "BUY" : trend === "down" ? "SELL" : "WAIT") : "WAIT";
+
     return {
-      count: len,
-      ema9,
-      prevEma9,
-      ema21,
-      prevEma21,
-      rsi14,
-      ema9Series,
-      ema21Series,
-      rsiSeries,
       trend,
+      confidence,
+      rsi14,
+      ema9,
+      ema21,
+      lastPrice,
+      spreadPct,
+      signal,
+      fetchedAt: Date.now(),
     };
   }
 
-  function computeStopDistance(price, tf) {
-    const arr = (candlesByTf[tf] || []).slice(-14);
+  function computeStopDistance(symbol, price, tf) {
+    ensureMarketBuckets(symbol);
+    const arr = (candlesByMarket[symbol][tf] || []).slice(-14);
     let sum = 0;
     for (const c of arr) sum += Math.max(0, c.h - c.l);
     const avgRange = arr.length > 0 ? sum / arr.length : 0;
-    return Math.round(Math.max(price * 0.0015, avgRange * 1.5) * 100) / 100;
+    const minPct = symbol === GOLD_SYMBOL ? 0.0015 : 0.005; // 0.15% gold, 0.5% crypto
+    return Math.max(price * minPct, avgRange * 1.5);
   }
 
-  // Signal Engine (ONE clear strategy)
-  // Trend filter: EMA 9 vs EMA 21 on 15m
-  // Entry: Crossover EMA 9/21 on active timeframe (or 15m) with RSI 14 confirmation (BUY 50-70, SELL 30-50)
-  function evaluateSignal(price) {
-    const ind15 = getTfIndicators("15m");
-    const indTf = getTfIndicators(settings.timeframe);
-    const marketOpen = marketStatus === "open";
+  function evaluateSignal(symbol, price) {
+    ensureMarketBuckets(symbol);
+    const st = marketState[symbol];
+    const ind15 = getTfIndicators(symbol, "15m");
+    const indTf = getTfIndicators(symbol, settings.timeframe);
+    const marketOpen = isCrypto(symbol) ? st.status !== "error" : st.status === "open";
     const trend15Up = ind15.trend === "up";
     const trend15Down = ind15.trend === "down";
     const trend15Ready = ind15.ema9 !== null && ind15.ema21 !== null;
@@ -500,52 +752,40 @@
 
     if (buySignal || sellSignal) {
       const side = buySignal ? "BUY" : "SELL";
-      const slDist = computeStopDistance(price, settings.timeframe);
-      const sl = Math.round((side === "BUY" ? price - slDist : price + slDist) * 100) / 100;
-      const tp1 = Math.round((side === "BUY" ? price + slDist * TP1_R : price - slDist * TP1_R) * 100) / 100;
-      const tp2 = Math.round((side === "BUY" ? price + slDist * TP2_R : price - slDist * TP2_R) * 100) / 100;
+      const slDist = computeStopDistance(symbol, price, settings.timeframe);
+      const sl = side === "BUY" ? price - slDist : price + slDist;
+      const tp1 = side === "BUY" ? price + slDist * TP1_R : price - slDist * TP1_R;
+      const tp2 = side === "BUY" ? price + slDist * TP2_R : price - slDist * TP2_R;
       const reasonFa =
         side === "BUY"
           ? `روند 15m صعودی (EMA9 > EMA21)، تقاطع صعودی EMA روی ${settings.timeframe} و RSI=${indTf.rsi14.toFixed(1)} در محدوده خرید (50-70).`
           : `روند 15m نزولی (EMA9 < EMA21)، تقاطع نزولی EMA روی ${settings.timeframe} و RSI=${indTf.rsi14.toFixed(1)} در محدوده فروش (30-50).`;
-      const arr = candlesByTf[settings.timeframe];
+      const arr = candlesByMarket[symbol][settings.timeframe];
       const candleTime = arr.length > 0 ? arr[arr.length - 1].t : 0;
 
       return {
-        action: side,
-        conditionsMet: 3,
-        marketOpen: true,
-        trendReady: true,
-        trend15: ind15.trend,
-        entryReady: true,
-        entry: Math.round(price * 100) / 100,
-        sl,
-        tp1,
-        tp2,
-        slDist,
-        rr: `1:${TP1_R} / 1:${TP2_R}`,
-        reasonFa,
-        candleKey: `${settings.timeframe}:${candleTime}:${side}`,
-        ind15,
-        indTf,
+        symbol, action: side, conditionsMet: 3, marketOpen: true, trendReady: true,
+        trend15: ind15.trend, entryReady: true, entry: price, sl, tp1, tp2, slDist,
+        rr: `1:${TP1_R} / 1:${TP2_R}`, reasonFa, candleKey: `${symbol}:${settings.timeframe}:${candleTime}:${side}`,
+        ind15, indTf,
       };
     }
 
     let reasonFa = "در انتظار تقاطع معتبر EMA9/EMA21 با تأیید RSI 14.";
-    if (marketStatus === "closed") {
-      reasonFa = "بازار بسته است و قیمت ثابت می‌باشد؛ هیچ سیگنال یا معامله جدیدی صادر نمی‌شود.";
+    if (symbol === GOLD_SYMBOL && st.status === "closed") {
+      reasonFa = "بازار طلا بسته است و قیمت ثابت می‌باشد؛ هیچ سیگنال یا معامله جدیدی صادر نمی‌شود.";
     } else if (!marketOpen) {
-      reasonFa = "در حال بررسی باز بودن بازار و حرکت واقعی قیمت.";
+      reasonFa = "در حال بررسی باز بودن بازار و دریافت قیمت واقعی.";
     } else if (!trend15Ready) {
-      reasonFa = `در حال جمع‌آوری کندل واقعی 15m برای فیلتر روند EMA9/EMA21 (${ind15.count}/21).`;
+      reasonFa = `در حال جمع‌آوری کندل واقعی 15m برای فیلتر روند (${ind15.count}/21).`;
     } else if (!entryReady) {
       reasonFa = `در حال جمع‌آوری کندل واقعی ${settings.timeframe} برای تقاطع و RSI 14 (${indTf.count}/22).`;
     } else if (ind15.trend === "none") {
-      reasonFa = "روند 15m هنوز مشخص نیست (EMA9 برابر EMA21).";
+      reasonFa = "روند 15m خنثی است (EMA9 برابر EMA21).";
     } else if (trend15Up && !crossedUp) {
-      reasonFa = `روند 15m صعودی است، اما هنوز تقاطع صعودی EMA روی ${settings.timeframe} رخ نداده (RSI: ${indTf.rsi14.toFixed(1)}).`;
+      reasonFa = `روند 15m صعودی است، اما تقاطع صعودی EMA روی ${settings.timeframe} رخ نداده (RSI: ${indTf.rsi14.toFixed(1)}).`;
     } else if (trend15Down && !crossedDown) {
-      reasonFa = `روند 15m نزولی است، اما هنوز تقاطع نزولی EMA روی ${settings.timeframe} رخ نداده (RSI: ${indTf.rsi14.toFixed(1)}).`;
+      reasonFa = `روند 15m نزولی است، اما تقاطع نزولی EMA روی ${settings.timeframe} رخ نداده (RSI: ${indTf.rsi14.toFixed(1)}).`;
     } else if (crossedUp && !rsiBuyOk) {
       reasonFa = `تقاطع صعودی رخ داد اما RSI=${indTf.rsi14.toFixed(1)} خارج از محدوده 50 تا 70 است.`;
     } else if (crossedDown && !rsiSellOk) {
@@ -553,36 +793,31 @@
     }
 
     return {
-      action: "WAIT",
-      conditionsMet,
-      marketOpen,
-      trendReady: trend15Ready,
-      trend15: ind15.trend,
-      entryReady,
-      entry: null,
-      sl: null,
-      tp1: null,
-      tp2: null,
-      slDist: null,
-      rr: `1:${TP1_R} / 1:${TP2_R}`,
-      reasonFa,
-      candleKey: null,
-      ind15,
-      indTf,
+      symbol, action: "WAIT", conditionsMet, marketOpen, trendReady: trend15Ready,
+      trend15: ind15.trend, entryReady, entry: null, sl: null, tp1: null, tp2: null, slDist: null,
+      rr: `1:${TP1_R} / 1:${TP2_R}`, reasonFa, candleKey: null, ind15, indTf,
     };
   }
 
-  // Statistics calculations (Strictly from real closed trades)
-  function computeStats() {
-    const total = journal.length;
+  // ==================== STATISTICS (PER MARKET & TOTAL) ====================
+  function getAllClosedTrades() {
+    const all = [];
+    for (const [sym, arr] of Object.entries(journalsByMarket)) {
+      if (!Array.isArray(arr)) continue;
+      for (const t of arr) all.push({ ...t, symbol: t.symbol || sym });
+    }
+    return all.sort((a, b) => Date.parse(b.closedAt || "") - Date.parse(a.closedAt || ""));
+  }
+
+  function computeStatsForList(list) {
+    const total = list.length;
     let wins = 0;
     let grossWin = 0;
     let grossLoss = 0;
     let peak = PAPER_INITIAL_BALANCE;
     let maxDDPct = 0;
 
-    // Chronological order for drawdown
-    const chron = [...journal].reverse();
+    const chron = [...list].reverse();
     let eq = PAPER_INITIAL_BALANCE;
     const curve = [PAPER_INITIAL_BALANCE];
     for (const t of chron) {
@@ -592,12 +827,8 @@
       if (eq > peak) peak = eq;
       const dd = peak > 0 ? ((peak - eq) / peak) * 100 : 0;
       if (dd > maxDDPct) maxDDPct = dd;
-      if (p > 0) {
-        wins += 1;
-        grossWin += p;
-      } else if (p < 0) {
-        grossLoss += Math.abs(p);
-      }
+      if (p > 0) { wins += 1; grossWin += p; }
+      else if (p < 0) { grossLoss += Math.abs(p); }
     }
 
     const winRate = total > 0 ? (wins / total) * 100 : null;
@@ -610,70 +841,53 @@
     let weeklyPnl = 0;
     let todayPnl = 0;
 
-    for (const t of journal) {
-      const closedMs = Date.parse(t.closedAt || "");
+    for (const t of list) {
+      const ms = Date.parse(t.closedAt || "");
       const pnl = Number(t.pnl) || 0;
-      if (Number.isFinite(closedMs)) {
-        if (closedMs >= weekAgoMs) {
-          weeklyTrades += 1;
-          weeklyPnl += pnl;
-        }
-        if (fmtIsoDay.format(new Date(closedMs)) === todayKey) {
-          todayPnl += pnl;
-        }
+      if (Number.isFinite(ms)) {
+        if (ms >= weekAgoMs) { weeklyTrades += 1; weeklyPnl += pnl; }
+        if (fmtIsoDay.format(new Date(ms)) === todayKey) todayPnl += pnl;
       }
     }
 
     return {
-      total,
-      wins,
-      winRate,
-      profitFactor,
-      maxDDPct,
-      weeklyTrades,
-      weeklyPnl: Math.round(weeklyPnl * 100) / 100,
-      todayPnl: Math.round(todayPnl * 100) / 100,
-      curve,
-      todayKey,
+      total, wins, winRate, profitFactor, maxDDPct,
+      weeklyTrades, weeklyPnl: Math.round(weeklyPnl * 100) / 100,
+      todayPnl: Math.round(todayPnl * 100) / 100, curve, todayKey,
     };
   }
 
-  // Risk & Position Size Calculator
+  // Risk calculator
   function calculatePositionSize(balance, riskPct, entry, sl) {
     if (!Number.isFinite(balance) || balance <= 0) return { error: "موجودی نامعتبر / Invalid balance" };
     if (!Number.isFinite(riskPct) || riskPct <= 0) return { error: "درصد ریسک نامعتبر / Invalid risk %" };
     if (!Number.isFinite(entry) || entry <= 0) return { error: "قیمت ورود نامعتبر / Invalid entry" };
     if (!Number.isFinite(sl) || sl <= 0) return { error: "حد ضرر الزامی است / Stop Loss required" };
     const dist = Math.abs(entry - sl);
-    if (dist < 0.01) return { error: "حد ضرر نباید برابر ورود باشد / SL cannot equal Entry" };
+    if (dist <= 0) return { error: "حد ضرر نباید برابر ورود باشد / SL cannot equal Entry" };
 
     const maxLoss = balance * (riskPct / 100);
-    const ounces = maxLoss / dist;
-    const lots = ounces / XAU_LOT_OUNCES;
+    const units = maxLoss / dist;
+    const lots = units / XAU_LOT_OUNCES;
     const isBuy = entry > sl;
-    const tp1 = isBuy ? entry + dist * TP1_R : entry - dist * TP1_R;
-    const tp2 = isBuy ? entry + dist * TP2_R : entry - dist * TP2_R;
-
     return {
-      error: null,
-      maxLoss,
-      ounces,
-      lots,
-      dist,
-      tp1,
-      tp2,
+      error: null, maxLoss, ounces: units, lots, dist,
+      tp1: isBuy ? entry + dist * TP1_R : entry - dist * TP1_R,
+      tp2: isBuy ? entry + dist * TP2_R : entry - dist * TP2_R,
     };
   }
 
-  // Paper Trade Execution & Daily Loss Guard
-  function openPaperTradeFromSignal(sig, fetchedAt) {
-    if (openTrade || marketStatus !== "open" || !sig || sig.action === "WAIT") return;
-    if (!Number.isFinite(sig.sl) || Math.abs(sig.entry - sig.sl) < 0.01) return; // Never open without SL
+  // Paper Trading Execution (Per Market)
+  function openPaperTradeFromSignal(symbol, sig, fetchedAt) {
+    ensureMarketBuckets(symbol);
+    if (openTradesByMarket[symbol] || !sig || sig.action === "WAIT") return;
+    if (symbol === GOLD_SYMBOL && marketState[symbol].status !== "open") return;
+    if (!Number.isFinite(sig.sl) || Math.abs(sig.entry - sig.sl) <= 0) return;
 
-    const stats = computeStats();
+    const totalStats = computeStatsForList(getAllClosedTrades());
     const dailyLimitDollars = Math.round(paperBalance * (settings.maxDailyLossPct / 100) * 100) / 100;
-    if (stats.todayPnl <= -dailyLimitDollars) {
-      haltForDailyLoss(stats.todayPnl, dailyLimitDollars, stats.todayKey);
+    if (totalStats.todayPnl <= -dailyLimitDollars) {
+      haltForDailyLoss(totalStats.todayPnl, dailyLimitDollars, totalStats.todayKey);
       return;
     }
 
@@ -681,112 +895,74 @@
     const slDist = Math.abs(sig.entry - sig.sl);
     const units = riskAmount / slDist;
 
-    const arr = candlesByTf[settings.timeframe] || candlesByTf["1m"];
-    const entryCandleTime = arr.length > 0 ? arr[arr.length - 1].t : Math.floor(fetchedAt.getTime() / TIMEFRAMES[settings.timeframe]) * TIMEFRAMES[settings.timeframe];
-
-    openTrade = {
-      id: Date.now(),
-      side: sig.action,
-      entry: sig.entry,
-      sl: sig.sl,
-      tp1: sig.tp1,
-      tp2: sig.tp2,
-      units,
-      riskAmount,
-      reasonFa: sig.reasonFa,
-      timeframe: settings.timeframe,
+    const trade = {
+      id: Date.now(), symbol, side: sig.action,
+      entry: sig.entry, sl: sig.sl, tp1: sig.tp1, tp2: sig.tp2,
+      units, riskAmount, reasonFa: sig.reasonFa, timeframe: settings.timeframe,
       openedAt: fetchedAt.toISOString(),
-      entryCandleTime,
-      hitTp1: false,
     };
-
-    lastSignalKey = sig.candleKey;
-    saveJSON(KEYS.LAST_SIG_CANDLE, lastSignalKey);
-    saveJSON(KEYS.OPEN_TRADE, openTrade);
+    openTradesByMarket[symbol] = trade;
+    lastSigKeyByMarket[symbol] = sig.candleKey;
+    saveJSON(KEYS.OPEN_TRADES_MAP, openTradesByMarket);
+    saveJSON(KEYS.LAST_SIG_MAP, lastSigKeyByMarket);
 
     if (settings.tradeAlerts) {
       playBeeps(3);
-      showGlobalBanner(
-        sig.action === "BUY" ? "green" : "red",
-        `معامله مجازی باز شد / Paper ${sig.action} Opened`,
-        `Entry ${fmtUSD.format(openTrade.entry)} · SL ${fmtUSD.format(openTrade.sl)} · TP1 ${fmtUSD.format(openTrade.tp1)}`
-      );
+      showGlobalBanner(sig.action === "BUY" ? "green" : "red", `${symbol} ${sig.action} باز شد / Opened`, `Entry ${fmtCoinPrice(trade.entry)} · SL ${fmtCoinPrice(trade.sl)} · TP1 ${fmtCoinPrice(trade.tp1)}`);
     }
-    logAlertEvent("trade", `معامله ${sig.action} باز شد / Opened ${sig.action}`, `Entry ${fmtUSD.format(openTrade.entry)} | SL ${fmtUSD.format(openTrade.sl)}`);
+    logAlertEvent("trade", `${symbol} ${sig.action} باز شد`, `Entry ${fmtCoinPrice(trade.entry)} | SL ${fmtCoinPrice(trade.sl)}`);
   }
 
-  function closePaperTrade(exitPrice, reason, closedAt) {
-    if (!openTrade) return;
-    const rawPnl =
-      openTrade.side === "BUY"
-        ? (exitPrice - openTrade.entry) * openTrade.units
-        : (openTrade.entry - exitPrice) * openTrade.units;
+  function closePaperTrade(symbol, exitPrice, reason, closedAt) {
+    const trade = openTradesByMarket[symbol];
+    if (!trade) return;
+    const rawPnl = trade.side === "BUY" ? (exitPrice - trade.entry) * trade.units : (trade.entry - exitPrice) * trade.units;
     const pnl = Math.round(rawPnl * 100) / 100;
-
     paperBalance = Math.max(0, Math.round((paperBalance + pnl) * 100) / 100);
 
-    journal.unshift({
-      id: openTrade.id || Date.now(),
-      side: openTrade.side,
-      entry: openTrade.entry,
-      exit: Math.round(exitPrice * 100) / 100,
-      tp1: openTrade.tp1,
-      tp2: openTrade.tp2,
-      sl: openTrade.sl,
-      pnl,
-      reason,
-      entryReason: openTrade.reasonFa || "",
-      openedAt: openTrade.openedAt,
-      closedAt: closedAt.toISOString(),
-      balanceAfter: paperBalance,
+    ensureMarketBuckets(symbol);
+    journalsByMarket[symbol].unshift({
+      id: trade.id || Date.now(), symbol, side: trade.side,
+      entry: trade.entry, exit: exitPrice, tp1: trade.tp1, tp2: trade.tp2, sl: trade.sl,
+      pnl, reason, entryReason: trade.reasonFa || "",
+      openedAt: trade.openedAt, closedAt: closedAt.toISOString(), balanceAfter: paperBalance,
     });
-    if (journal.length > MAX_JOURNAL) journal = journal.slice(0, MAX_JOURNAL);
+    if (journalsByMarket[symbol].length > MAX_JOURNAL_PER_MKT) {
+      journalsByMarket[symbol] = journalsByMarket[symbol].slice(0, MAX_JOURNAL_PER_MKT);
+    }
 
-    const closedSide = openTrade.side;
-    openTrade = null;
-    saveJSON(KEYS.OPEN_TRADE, null);
+    delete openTradesByMarket[symbol];
+    saveJSON(KEYS.OPEN_TRADES_MAP, openTradesByMarket);
     saveJSON(KEYS.BALANCE, paperBalance);
-    saveJSON(KEYS.JOURNAL, journal);
+    saveJSON(KEYS.JOURNALS_MAP, journalsByMarket);
 
     if (settings.tradeAlerts) {
       playBeeps(3);
-      showGlobalBanner(
-        pnl >= 0 ? "green" : "red",
-        `معامله ${closedSide} بسته شد / Closed (${reason})`,
-        `${formatSignedUSD(pnl)} · Balance ${fmtUSD.format(paperBalance)}`
-      );
+      showGlobalBanner(pnl >= 0 ? "green" : "red", `${symbol} بسته شد (${reason})`, `${formatSignedUSD(pnl)} · Balance ${fmtUSD2.format(paperBalance)}`);
     }
-    logAlertEvent("trade", `معامله ${closedSide} بسته شد (${reason})`, `${formatSignedUSD(pnl)} | Exit ${fmtUSD.format(exitPrice)}`);
+    logAlertEvent("trade", `${symbol} ${trade.side} بسته شد (${reason})`, `${formatSignedUSD(pnl)} | Exit ${fmtCoinPrice(exitPrice)}`);
 
-    // Check daily loss limit after close
-    const stats = computeStats();
+    const totalStats = computeStatsForList(getAllClosedTrades());
     const dailyLimitDollars = Math.round(paperBalance * (settings.maxDailyLossPct / 100) * 100) / 100;
-    if (stats.todayPnl <= -dailyLimitDollars) {
-      haltForDailyLoss(stats.todayPnl, dailyLimitDollars, stats.todayKey);
+    if (totalStats.todayPnl <= -dailyLimitDollars) {
+      haltForDailyLoss(totalStats.todayPnl, dailyLimitDollars, totalStats.todayKey);
     }
   }
 
   function haltForDailyLoss(todayPnl, limitDollars, todayKey) {
-    autopilotEnabled = false;
+    apEnabledByMarket = {};
     dailyLossHaltedDay = todayKey;
-    try {
-      localStorage.setItem(KEYS.AP_ENABLED, "0");
-    } catch {
-      // Ignore
-    }
+    saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
     playBeeps(5);
-    showGlobalBanner(
-      "red",
-      "سقف ضرر روزانه پر شد — اتوپایلوت متوقف شد / Daily Loss Limit Hit",
-      `Today ${formatSignedUSD(todayPnl)} ≤ -${fmtUSD.format(limitDollars)}`
-    );
-    logAlertEvent("risk", "سقف ضرر روزانه / Daily Loss Limit Hit", `Today ${formatSignedUSD(todayPnl)} (Limit -${fmtUSD.format(limitDollars)})`);
+    showGlobalBanner("red", "سقف ضرر روزانه پر شد / Daily Loss Limit Hit", `Today ${formatSignedUSD(todayPnl)} ≤ -${fmtUSD2.format(limitDollars)}`);
+    logAlertEvent("risk", "سقف ضرر روزانه / Daily Loss Limit", `Today ${formatSignedUSD(todayPnl)}`);
   }
 
-  function recordSignalAndUpdateOutcomes(sig, price, fetchedAt) {
-    // Update open signals first
+  function recordSignalAndUpdate(symbol, sig, price, fetchedAt) {
+    ensureMarketBuckets(symbol);
+    const list = signalsByMarket[symbol];
     let changed = false;
-    for (const s of signalHistory) {
+    for (const s of list) {
       if (s.status !== "Open") continue;
       if (s.side === "BUY") {
         if (price >= s.tp2) { s.status = "Hit TP2"; s.result = "win"; s.closedAt = fetchedAt.toISOString(); changed = true; }
@@ -798,64 +974,41 @@
         else if (price >= s.sl) { s.status = "Hit SL"; s.result = "loss"; s.closedAt = fetchedAt.toISOString(); changed = true; }
       }
     }
-
-    if (sig.action !== "WAIT" && sig.candleKey && !signalHistory.some((s) => s.candleKey === sig.candleKey)) {
-      signalHistory.unshift({
-        id: Date.now(),
-        candleKey: sig.candleKey,
-        side: sig.action,
-        entry: sig.entry,
-        sl: sig.sl,
-        tp1: sig.tp1,
-        tp2: sig.tp2,
-        reasonFa: sig.reasonFa,
-        timeframe: settings.timeframe,
-        at: fetchedAt.toISOString(),
-        status: "Open",
-        result: null,
-        closedAt: null,
+    if (sig.action !== "WAIT" && sig.candleKey && !list.some((s) => s.candleKey === sig.candleKey)) {
+      list.unshift({
+        id: Date.now(), symbol, candleKey: sig.candleKey, side: sig.action,
+        entry: sig.entry, sl: sig.sl, tp1: sig.tp1, tp2: sig.tp2,
+        reasonFa: sig.reasonFa, timeframe: settings.timeframe,
+        at: fetchedAt.toISOString(), status: "Open", result: null, closedAt: null,
       });
-      if (signalHistory.length > MAX_SIGNALS) signalHistory = signalHistory.slice(0, MAX_SIGNALS);
+      if (list.length > MAX_SIGNALS_PER_MKT) signalsByMarket[symbol] = list.slice(0, MAX_SIGNALS_PER_MKT);
       changed = true;
-
       if (settings.signalAlerts) {
         playBeeps(3);
-        showGlobalBanner(
-          sig.action === "BUY" ? "green" : "red",
-          `سیگنال جدید: ${sig.action === "BUY" ? "خرید BUY" : "فروش SELL"}`,
-          `Entry ${fmtUSD.format(sig.entry)} · SL ${fmtUSD.format(sig.sl)} · TP1 ${fmtUSD.format(sig.tp1)}`
-        );
+        showGlobalBanner(sig.action === "BUY" ? "green" : "red", `سیگنال جدید ${symbol}: ${sig.action === "BUY" ? "خرید BUY" : "فروش SELL"}`, `Entry ${fmtCoinPrice(sig.entry)} · SL ${fmtCoinPrice(sig.sl)}`);
       }
-      logAlertEvent("signal", `سیگنال ${sig.action} صادر شد`, `Entry ${fmtUSD.format(sig.entry)} | ${settings.timeframe}`);
+      logAlertEvent("signal", `سیگنال ${symbol} ${sig.action}`, `Entry ${fmtCoinPrice(sig.entry)} | ${settings.timeframe}`);
     }
-
-    if (changed) saveJSON(KEYS.SIGNALS, signalHistory);
+    if (changed) saveJSON(KEYS.SIGNALS_MAP, signalsByMarket);
   }
 
-  // Price alert check
-  function checkPriceAlert(price, fetchedAt) {
+  // Price Alert
+  function checkPriceAlert(symbol, price, fetchedAt) {
     if (!currentAlert || currentAlert.triggered) return;
+    const alertSym = currentAlert.symbol || GOLD_SYMBOL;
+    if (alertSym !== symbol) return;
     const hit = currentAlert.direction === "above" ? price >= currentAlert.target : price <= currentAlert.target;
     if (hit) {
-      currentAlert = {
-        ...currentAlert,
-        triggered: true,
-        triggeredAt: fetchedAt.toISOString(),
-        triggeredPrice: price,
-      };
+      currentAlert = { ...currentAlert, triggered: true, triggeredAt: fetchedAt.toISOString(), triggeredPrice: price };
       saveJSON(KEYS.ALERT, currentAlert);
       playBeeps(5);
-      showGlobalBanner(
-        currentAlert.direction,
-        "آلارم قیمت فعال شد / Price Alert Triggered",
-        `XAU/USD ${fmtUSD.format(price)} ${currentAlert.direction === "above" ? "≥" : "≤"} ${fmtUSD.format(currentAlert.target)}`
-      );
-      logAlertEvent("price", "آلارم قیمت فعال شد / Price Alert", `XAU/USD ${fmtUSD.format(price)} (Target ${fmtUSD.format(currentAlert.target)})`);
+      showGlobalBanner(currentAlert.direction, `آلارم قیمت ${symbol} فعال شد`, `${fmtCoinPrice(price)} ${currentAlert.direction === "above" ? "≥" : "≤"} ${fmtCoinPrice(currentAlert.target)}`);
+      logAlertEvent("price", `آلارم قیمت ${symbol}`, `${fmtCoinPrice(price)} (Target ${fmtCoinPrice(currentAlert.target)})`);
       renderAlertUI();
     }
   }
 
-  // Canvas helper
+  // ==================== CANVAS CHARTS ====================
   function roundRectPath(ctx, x, y, w, h, r) {
     ctx.beginPath();
     if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, w, h, r);
@@ -882,10 +1035,12 @@
     const rsiReadout = $("rsi-readout");
     if (!canvas || !empty || !frame) return;
 
+    ensureMarketBuckets(activeMarket);
     const tf = settings.timeframe;
-    const arr = candlesByTf[tf] || [];
+    const arr = candlesByMarket[activeMarket][tf] || [];
     const total = arr.length;
-    const ind = getTfIndicators(tf);
+    const ind = getTfIndicators(activeMarket, tf);
+    const openTrade = openTradesByMarket[activeMarket] || null;
 
     $("chart-count-badge").textContent = total < MIN_CHART_CANDLES ? `${total} / ${MIN_CHART_CANDLES} (${tf})` : `${total} (${tf})`;
     $("legend-trade").hidden = !openTrade;
@@ -893,7 +1048,7 @@
     if (total < MIN_CHART_CANDLES) {
       empty.hidden = false;
       canvas.hidden = true;
-      $("chart-empty-count").textContent = `${total} / ${MIN_CHART_CANDLES} (${tf})`;
+      $("chart-empty-count").textContent = `${total} / ${MIN_CHART_CANDLES} (${activeMarket} · ${tf})`;
       if (rsiCanvas && rsiWait) {
         rsiCanvas.hidden = true;
         rsiWait.hidden = false;
@@ -917,11 +1072,10 @@
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cssW, cssH);
-
     ctx.fillStyle = "#101217";
     ctx.fillRect(0, 0, cssW, cssH);
 
-    const pad = { top: 14, right: 68, bottom: 24, left: 6 };
+    const pad = { top: 14, right: 72, bottom: 24, left: 6 };
     const plotW = Math.max(100, cssW - pad.left - pad.right);
     const plotH = Math.max(90, cssH - pad.top - pad.bottom);
 
@@ -935,14 +1089,8 @@
     for (let i = 0; i < visible.length; i += 1) {
       if (visible[i].l < minP) minP = visible[i].l;
       if (visible[i].h > maxP) maxP = visible[i].h;
-      if (visEma9[i] !== null) {
-        if (visEma9[i] < minP) minP = visEma9[i];
-        if (visEma9[i] > maxP) maxP = visEma9[i];
-      }
-      if (visEma21[i] !== null) {
-        if (visEma21[i] < minP) minP = visEma21[i];
-        if (visEma21[i] > maxP) maxP = visEma21[i];
-      }
+      if (visEma9[i] !== null) { minP = Math.min(minP, visEma9[i]); maxP = Math.max(maxP, visEma9[i]); }
+      if (visEma21[i] !== null) { minP = Math.min(minP, visEma21[i]); maxP = Math.max(maxP, visEma21[i]); }
     }
     if (openTrade) {
       minP = Math.min(minP, openTrade.entry, openTrade.sl, openTrade.tp1);
@@ -951,9 +1099,10 @@
     if (!Number.isFinite(minP) || !Number.isFinite(maxP)) return;
 
     let span = maxP - minP;
-    if (span < 0.02) {
-      minP -= 1;
-      maxP += 1;
+    if (span <= Math.max(1e-8, maxP * 0.00001)) {
+      const bump = Math.max(0.0001, maxP * 0.001);
+      minP -= bump;
+      maxP += bump;
       span = maxP - minP;
     } else {
       const m = span * 0.12;
@@ -965,11 +1114,11 @@
     const toY = (p) => pad.top + ((maxP - p) / span) * plotH;
     const n = visible.length;
     const slotW = plotW / n;
-    const bodyW = Math.max(4, Math.min(16, slotW * 0.64));
+    const bodyW = Math.max(3.5, Math.min(16, slotW * 0.64));
     const toX = (i) => pad.left + slotW * i + slotW * 0.5;
 
     // Grid
-    ctx.font = '500 9.5px "IBM Plex Mono", monospace';
+    ctx.font = '500 9px "IBM Plex Mono", monospace';
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     for (let g = 0; g <= 4; g += 1) {
@@ -978,28 +1127,21 @@
       ctx.strokeStyle = "#1f2430";
       ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(pad.left, y);
-      ctx.lineTo(pad.left + plotW, y);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = "#727786";
-      ctx.fillText(formatPriceNum(val), pad.left + plotW + 5, y);
+      ctx.fillText(fmtCoinPrice(val, false), pad.left + plotW + 5, y);
     }
 
-    // Trade lines
     if (openTrade) {
       const drawLvl = (val, col, dash, tag) => {
         const y = toY(val);
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.2;
         ctx.setLineDash(dash);
-        ctx.beginPath();
-        ctx.moveTo(pad.left, y);
-        ctx.lineTo(pad.left + plotW, y);
-        ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left + plotW, y); ctx.stroke();
         ctx.setLineDash([]);
-        const tw = 58;
+        const tw = 64;
         const th = 13;
         const tx = pad.left + plotW + 3;
         const ty = Math.max(2, Math.min(cssH - pad.bottom - th, y - th / 2));
@@ -1007,12 +1149,12 @@
         roundRectPath(ctx, tx, ty, tw, th, 3);
         ctx.fill();
         ctx.fillStyle = "#0b0c0f";
-        ctx.font = '700 8.5px "IBM Plex Mono", monospace';
+        ctx.font = '700 8px "IBM Plex Mono", monospace';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(`${tag} ${val.toFixed(0)}`, tx + tw / 2, ty + th / 2 + 0.5);
+        ctx.fillText(`${tag} ${fmtCoinPrice(val, false)}`, tx + tw / 2, ty + th / 2 + 0.5);
       };
-      drawLvl(openTrade.tp1, "#22c55e", [5, 3], "TP1");
+      drawLvl(openTrade.tp1, "#22c55e", [5, 3], "TP");
       drawLvl(openTrade.sl, "#ef4444", [5, 3], "SL");
       drawLvl(openTrade.entry, "#d4af37", [2, 3], "ENT");
     }
@@ -1021,14 +1163,10 @@
     for (let i = 0; i < n; i += 1) {
       const c = visible[i];
       const x = toX(i);
-      const isUp = c.c >= c.o;
-      const col = isUp ? "#22c55e" : "#ef4444";
+      const col = c.c >= c.o ? "#22c55e" : "#ef4444";
       ctx.strokeStyle = col;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x, toY(c.h));
-      ctx.lineTo(x, toY(c.l));
-      ctx.stroke();
+      ctx.lineWidth = 1.15;
+      ctx.beginPath(); ctx.moveTo(x, toY(c.h)); ctx.lineTo(x, toY(c.l)); ctx.stroke();
       const top = Math.min(toY(c.o), toY(c.c));
       const h = Math.max(2, Math.abs(toY(c.c) - toY(c.o)));
       ctx.fillStyle = col;
@@ -1056,35 +1194,6 @@
     drawLine(visEma9, "#3b82f6");
     drawLine(visEma21, "#f97316");
 
-    // Open trade BUY/SELL marker
-    if (openTrade) {
-      const dur = TIMEFRAMES[tf];
-      const bucket = Math.floor(Date.parse(openTrade.openedAt || "") / dur) * dur;
-      let eIdx = visible.findIndex((c) => c.t === bucket);
-      if (eIdx === -1 && Number.isFinite(bucket) && bucket >= visible[0].t) eIdx = n - 1;
-      if (eIdx >= 0) {
-        const c = visible[eIdx];
-        const mx = toX(eIdx);
-        const isBuy = openTrade.side === "BUY";
-        const mCol = isBuy ? "#22c55e" : "#ef4444";
-        ctx.fillStyle = mCol;
-        ctx.beginPath();
-        if (isBuy) {
-          const by = Math.min(pad.top + plotH - 6, toY(c.l) + 5);
-          ctx.moveTo(mx, by);
-          ctx.lineTo(mx - 5, by + 7);
-          ctx.lineTo(mx + 5, by + 7);
-        } else {
-          const by = Math.max(pad.top + 6, toY(c.h) - 5);
-          ctx.moveTo(mx, by);
-          ctx.lineTo(mx - 5, by - 7);
-          ctx.lineTo(mx + 5, by - 7);
-        }
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-
     // Last price pill
     const lastC = visible[n - 1];
     const lastY = toY(lastC.c);
@@ -1092,13 +1201,10 @@
     ctx.strokeStyle = lCol;
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 2]);
-    ctx.beginPath();
-    ctx.moveTo(pad.left, lastY);
-    ctx.lineTo(pad.left + plotW, lastY);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.left, lastY); ctx.lineTo(pad.left + plotW, lastY); ctx.stroke();
     ctx.setLineDash([]);
 
-    const pw = 62;
+    const pw = 66;
     const ph = 18;
     const px = pad.left + plotW + 2;
     const py = Math.max(2, Math.min(cssH - pad.bottom - ph, lastY - ph / 2));
@@ -1106,10 +1212,10 @@
     roundRectPath(ctx, px, py, pw, ph, 4);
     ctx.fill();
     ctx.fillStyle = "#0b0c0f";
-    ctx.font = '700 9.5px "IBM Plex Mono", monospace';
+    ctx.font = '700 9px "IBM Plex Mono", monospace';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(formatPriceNum(lastC.c), px + pw / 2, py + ph / 2 + 0.5);
+    ctx.fillText(fmtCoinPrice(lastC.c, false), px + pw / 2, py + ph / 2 + 0.5);
 
     // Time labels
     ctx.fillStyle = "#727786";
@@ -1120,11 +1226,10 @@
       const idx = maxLabels === 1 ? 0 : Math.round((i * (n - 1)) / (maxLabels - 1));
       const lbl = formatDubaiTime(new Date(visible[idx].t), false);
       ctx.textAlign = i === 0 ? "left" : i === maxLabels - 1 ? "right" : "center";
-      const dx = i === 0 ? pad.left : i === maxLabels - 1 ? pad.left + plotW : toX(idx);
-      ctx.fillText(lbl, dx, pad.top + plotH + 7);
+      ctx.fillText(lbl, i === 0 ? pad.left : i === maxLabels - 1 ? pad.left + plotW : toX(idx), pad.top + plotH + 7);
     }
 
-    // RSI 14 Panel below chart
+    // RSI 14 Panel
     if (rsiCanvas && rsiWait) {
       const visRsi = ind.rsiSeries.slice(startIdx);
       if (ind.rsi14 === null) {
@@ -1135,7 +1240,6 @@
         rsiCanvas.hidden = false;
         rsiWait.hidden = true;
         rsiReadout.textContent = ind.rsi14.toFixed(1);
-
         const rW = Math.max(220, Math.floor(rsiCanvas.parentElement?.clientWidth - 16 || cssW));
         const rH = 76;
         if (rsiCanvas.width !== Math.floor(rW * dpr) || rsiCanvas.height !== Math.floor(rH * dpr)) {
@@ -1150,15 +1254,11 @@
           const rwPlot = rW - rp.left - rp.right;
           const rhPlot = rH - rp.top - rp.bottom;
           const ry = (v) => rp.top + ((100 - v) / 100) * rhPlot;
-
           for (const lvl of [70, 50, 30]) {
             rc.strokeStyle = lvl === 50 ? "#2e3442" : "#252a35";
             rc.lineWidth = 1;
             rc.setLineDash([3, 3]);
-            rc.beginPath();
-            rc.moveTo(rp.left, ry(lvl));
-            rc.lineTo(rp.left + rwPlot, ry(lvl));
-            rc.stroke();
+            rc.beginPath(); rc.moveTo(rp.left, ry(lvl)); rc.lineTo(rp.left + rwPlot, ry(lvl)); rc.stroke();
             rc.setLineDash([]);
             rc.fillStyle = "#727786";
             rc.font = '500 8.5px "IBM Plex Mono", monospace';
@@ -1166,7 +1266,6 @@
             rc.textBaseline = "middle";
             rc.fillText(String(lvl), rp.left + rwPlot + 4, ry(lvl));
           }
-
           rc.strokeStyle = "#d4af37";
           rc.lineWidth = 1.6;
           rc.beginPath();
@@ -1213,18 +1312,13 @@
     const toX = (i) => p.left + (pw * i) / (pts.length - 1);
     const toY = (v) => p.top + ((maxV - v) / (maxV - minV)) * ph;
 
-    // Baseline $360
     const baseY = toY(PAPER_INITIAL_BALANCE);
     ctx.strokeStyle = "#2b303c";
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(p.left, baseY);
-    ctx.lineTo(p.left + pw, baseY);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p.left, baseY); ctx.lineTo(p.left + pw, baseY); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Area + line
     const up = pts[pts.length - 1] >= PAPER_INITIAL_BALANCE;
     const col = up ? "#22c55e" : "#ef4444";
     const grad = ctx.createLinearGradient(0, p.top, 0, p.top + ph);
@@ -1237,13 +1331,11 @@
     ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();
-
     ctx.strokeStyle = col;
     ctx.lineWidth = 2;
     ctx.beginPath();
     pts.forEach((v, i) => (i === 0 ? ctx.moveTo(toX(i), toY(v)) : ctx.lineTo(toX(i), toY(v))));
     ctx.stroke();
-
     ctx.fillStyle = "#8d92a0";
     ctx.font = '600 9px "IBM Plex Mono", monospace';
     ctx.textAlign = "left";
@@ -1252,114 +1344,206 @@
     ctx.fillText(`$${minV.toFixed(0)}`, p.left + pw + 4, p.top + ph - 4);
   }
 
-  // UI Renderers
+  // ==================== UI RENDERERS ====================
+  function renderMarketSelector() {
+    document.querySelectorAll(".mkt-pill[data-market]").forEach((btn) => {
+      if (btn.id === "custom-market-pill") return;
+      const active = btn.dataset.market === activeMarket;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    const customBtn = $("custom-market-pill");
+    if (DEFAULT_MARKETS.includes(activeMarket)) {
+      customBtn.hidden = true;
+    } else {
+      const info = coinNameInfo(activeMarket);
+      customBtn.hidden = false;
+      customBtn.dataset.market = activeMarket;
+      customBtn.classList.add("active");
+      customBtn.setAttribute("aria-selected", "true");
+      $("custom-market-fa").textContent = info.fa;
+      $("custom-market-sym").textContent = activeMarket;
+    }
+
+    const info = coinNameInfo(activeMarket);
+    $("active-symbol-tag").textContent = activeMarket === GOLD_SYMBOL ? "XAU / USD" : activeMarket;
+    $("signal-symbol-tag").textContent = activeMarket;
+    $("ap-market-sym").textContent = activeMarket;
+    $("calc-symbol-tag").textContent = activeMarket;
+    $("scope-market-btn").textContent = activeMarket;
+    $("live-card-title").textContent = `قیمت زنده ${info.fa} / Live ${info.en}`;
+    $("chart-card-title").textContent = `نمودار ${info.fa} / ${info.en} Chart`;
+  }
+
+  function updateHomeSnapshot() {
+    const bellBadge = $("bell-badge");
+    if (bellBadge) {
+      if (alertHistory.length > 0) {
+        bellBadge.textContent = String(Math.min(alertHistory.length, 99));
+        bellBadge.hidden = false;
+      } else {
+        bellBadge.hidden = true;
+      }
+    }
+    const xauPrice = marketState[GOLD_SYMBOL]?.lastPrice;
+    const btcFromTop = top50Coins.find((c) => c.symbol === "BTCUSDT")?.price;
+    const btcPrice = marketState["BTCUSDT"]?.lastPrice ?? btcFromTop;
+    if ($("home-gold-chip")) {
+      $("home-gold-chip").textContent = Number.isFinite(xauPrice) ? `XAU ${fmtCoinPrice(xauPrice)}` : "XAU --";
+    }
+    if ($("home-xau-val")) {
+      $("home-xau-val").textContent = Number.isFinite(xauPrice) ? fmtCoinPrice(xauPrice) : "--";
+    }
+    if ($("home-btc-val")) {
+      $("home-btc-val").textContent = Number.isFinite(btcPrice) ? fmtCoinPrice(btcPrice) : "--";
+    }
+    if ($("home-paper-bal")) {
+      $("home-paper-bal").textContent = fmtUSD2.format(paperBalance);
+    }
+    const dot = $("home-live-dot");
+    if (dot) {
+      const open = isCrypto(activeMarket) || marketState[GOLD_SYMBOL]?.status === "open";
+      dot.classList.toggle("open", open);
+    }
+  }
+
   function renderMarketHeader() {
+    ensureMarketBuckets(activeMarket);
+    const st = marketState[activeMarket];
     const hPill = $("header-market-pill");
     const hText = $("header-market-text");
     const badge = $("market-badge");
-    hPill.classList.remove("open", "closed", "checking");
-    badge.classList.remove("open", "closed", "checking");
+    if (hPill) hPill.classList.remove("open", "closed", "checking");
+    if (badge) badge.classList.remove("open", "closed", "checking");
 
-    if (marketStatus === "open") {
-      hPill.classList.add("open");
-      hText.textContent = "OPEN";
-      badge.classList.add("open");
-      badge.textContent = "بازار باز / Open";
-    } else if (marketStatus === "closed") {
-      hPill.classList.add("closed");
-      hText.textContent = "CLOSED";
-      badge.classList.add("closed");
-      badge.textContent = "بازار بسته / Closed";
+    if (isCrypto(activeMarket)) {
+      if (hPill) hPill.classList.add("open");
+      if (hText) hText.textContent = "24/7";
+      if (badge) { badge.classList.add("open"); badge.textContent = "بازار ۲۴/۷ باز / Open"; }
+    } else if (st.status === "open") {
+      if (hPill) hPill.classList.add("open");
+      if (hText) hText.textContent = "OPEN";
+      if (badge) { badge.classList.add("open"); badge.textContent = "بازار باز / Open"; }
+    } else if (st.status === "closed") {
+      if (hPill) hPill.classList.add("closed");
+      if (hText) hText.textContent = "CLOSED";
+      if (badge) { badge.classList.add("closed"); badge.textContent = "بازار بسته / Closed"; }
     } else {
-      hPill.classList.add("checking");
-      hText.textContent = `${unchangedFetchCount}/${MARKET_CLOSED_UNCHANGED_FETCHES}`;
-      badge.classList.add("checking");
-      badge.textContent = `بررسی · Checking (${unchangedFetchCount}/${MARKET_CLOSED_UNCHANGED_FETCHES})`;
+      if (hPill) hPill.classList.add("checking");
+      if (hText) hText.textContent = `${st.unchanged}/${MARKET_CLOSED_UNCHANGED_FETCHES}`;
+      if (badge) { badge.classList.add("checking"); badge.textContent = `بررسی · Checking (${st.unchanged}/${MARKET_CLOSED_UNCHANGED_FETCHES})`; }
     }
+    updateHomeSnapshot();
+  }
+
+  function renderPriceHero() {
+    ensureMarketBuckets(activeMarket);
+    const st = marketState[activeMarket];
+    $("price-source-name").textContent = st.sourceLabel || (isCrypto(activeMarket) ? cryptoProviderLabel : "gold-api.com");
+    if (st.status === "error") {
+      $("gold-loading").hidden = true;
+      $("gold-price-wrap").hidden = true;
+      $("gold-meta").hidden = true;
+      $("gold-error-wrap").hidden = false;
+      return;
+    }
+    if (!Number.isFinite(st.lastPrice)) {
+      $("gold-loading").hidden = false;
+      $("gold-price-wrap").hidden = true;
+      $("gold-meta").hidden = true;
+      $("gold-error-wrap").hidden = true;
+      return;
+    }
+    $("gold-loading").hidden = true;
+    $("gold-error-wrap").hidden = true;
+    $("gold-price-wrap").hidden = false;
+    $("gold-meta").hidden = false;
+    $("gold-price").textContent = fmtCoinPrice(st.lastPrice);
+    if (st.lastFetchedAt) $("gold-updated-time").textContent = formatDubaiTime(st.lastFetchedAt);
   }
 
   function renderSignalTab(sig) {
     $("signal-cond-pill").textContent = `${sig.conditionsMet} / 3`;
-    const card = $("signal-main-card");
-    card.className = `signal-banner ${sig.action.toLowerCase()}`;
-    $("signal-action-label").textContent =
-      sig.action === "BUY" ? "خرید / BUY" : sig.action === "SELL" ? "فروش / SELL" : "صبر کن / WAIT";
+    $("signal-main-card").className = `signal-banner ${sig.action.toLowerCase()}`;
+    $("signal-action-label").textContent = sig.action === "BUY" ? "خرید / BUY" : sig.action === "SELL" ? "فروش / SELL" : "صبر کن / WAIT";
     $("signal-reason-fa").textContent = sig.reasonFa;
 
-    const setCond = (id, stateId, ok, text) => {
+    const setCond = (id, sId, ok, txt) => {
       const el = $(id);
       el.classList.remove("met", "miss");
       el.classList.add(ok ? "met" : "miss");
-      $(stateId).textContent = text;
+      $(sId).textContent = txt;
     };
-    setCond("cond-market", "cond-market-state", sig.marketOpen, sig.marketOpen ? "OK" : marketStatus === "closed" ? "CLOSED" : "WAIT");
+    setCond("cond-market", "cond-market-state", sig.marketOpen, sig.marketOpen ? "OK" : marketState[activeMarket]?.status === "closed" ? "CLOSED" : "WAIT");
     setCond("cond-trend", "cond-trend-state", sig.trend15 === "up" || sig.trend15 === "down", sig.trend15 === "up" ? "UP" : sig.trend15 === "down" ? "DOWN" : "NONE");
     setCond("cond-entry", "cond-entry-state", sig.action !== "WAIT", sig.action !== "WAIT" ? sig.action : "WAIT");
 
-    $("sig-entry").textContent = sig.entry !== null ? fmtUSD.format(sig.entry) : "--";
-    $("sig-sl").textContent = sig.sl !== null ? fmtUSD.format(sig.sl) : "--";
-    $("sig-tp1").textContent = sig.tp1 !== null ? fmtUSD.format(sig.tp1) : "--";
-    $("sig-tp2").textContent = sig.tp2 !== null ? fmtUSD.format(sig.tp2) : "--";
+    $("sig-entry").textContent = sig.entry !== null ? fmtCoinPrice(sig.entry) : "--";
+    $("sig-sl").textContent = sig.sl !== null ? fmtCoinPrice(sig.sl) : "--";
+    $("sig-tp1").textContent = sig.tp1 !== null ? fmtCoinPrice(sig.tp1) : "--";
+    $("sig-tp2").textContent = sig.tp2 !== null ? fmtCoinPrice(sig.tp2) : "--";
     $("sig-rr").textContent = sig.rr;
 
-    $("ind-15m-ema9").textContent = sig.ind15.ema9 !== null ? formatPriceNum(sig.ind15.ema9) : `${sig.ind15.count}/9`;
-    $("ind-15m-ema21").textContent = sig.ind15.ema21 !== null ? formatPriceNum(sig.ind15.ema21) : `${sig.ind15.count}/21`;
+    $("ind-15m-ema9").textContent = sig.ind15.ema9 !== null ? fmtCoinPrice(sig.ind15.ema9, false) : `${sig.ind15.count}/9`;
+    $("ind-15m-ema21").textContent = sig.ind15.ema21 !== null ? fmtCoinPrice(sig.ind15.ema21, false) : `${sig.ind15.count}/21`;
     $("ind-tf-ema-lbl").textContent = `${settings.timeframe} Trend`;
     $("ind-tf-trend").textContent = sig.indTf.trend === "up" ? "UP" : sig.indTf.trend === "down" ? "DOWN" : "NONE";
     $("ind-tf-rsi").textContent = sig.indTf.rsi14 !== null ? sig.indTf.rsi14.toFixed(1) : `${sig.indTf.count}/15`;
 
-    // Real signal history + Win rate
-    const closedSigs = signalHistory.filter((s) => s.result === "win" || s.result === "loss");
-    const winSigs = closedSigs.filter((s) => s.result === "win").length;
-    $("signal-winrate-pill").textContent =
-      closedSigs.length > 0 ? `Win Rate: ${((winSigs / closedSigs.length) * 100).toFixed(0)}% (${winSigs}/${closedSigs.length})` : "Win Rate: --";
+    const list = signalsByMarket[activeMarket] || [];
+    const closed = list.filter((s) => s.result === "win" || s.result === "loss");
+    const wins = closed.filter((s) => s.result === "win").length;
+    $("signal-winrate-pill").textContent = closed.length > 0 ? `Win Rate: ${((wins / closed.length) * 100).toFixed(0)}% (${wins}/${closed.length})` : "Win Rate: --";
 
-    const list = $("signal-history-list");
+    const ul = $("signal-history-list");
     const empty = $("signal-history-empty");
-    if (signalHistory.length === 0) {
-      empty.hidden = false;
-      list.hidden = true;
-      list.textContent = "";
-    } else {
-      empty.hidden = true;
-      list.hidden = false;
-      list.textContent = "";
-      for (const s of signalHistory) {
-        const li = document.createElement("li");
-        li.className = "list-card";
-        const top = document.createElement("div");
-        top.className = "list-top";
-        const side = document.createElement("span");
-        side.className = `list-side ${s.side === "BUY" ? "green" : "red"}`;
-        side.textContent = `${s.side} · ${s.timeframe}`;
-        const st = document.createElement("span");
-        st.className = `list-pnl ${s.result === "win" ? "green" : s.result === "loss" ? "red" : "gold"}`;
-        st.textContent = s.status;
-        top.append(side, st);
-        const mid = document.createElement("div");
-        mid.className = "list-mid mono-xs muted";
-        mid.setAttribute("dir", "ltr");
-        mid.textContent = `E:${formatPriceNum(s.entry)} SL:${formatPriceNum(s.sl)} TP1:${formatPriceNum(s.tp1)}`;
-        const reason = document.createElement("p");
-        reason.className = "list-reason";
-        reason.textContent = `${s.reasonFa} (${formatDubaiTime(new Date(s.at))})`;
-        li.append(top, mid, reason);
-        list.appendChild(li);
-      }
+    if (list.length === 0) { empty.hidden = false; ul.hidden = true; ul.textContent = ""; return; }
+    empty.hidden = true;
+    ul.hidden = false;
+    ul.textContent = "";
+    for (const s of list) {
+      const li = document.createElement("li");
+      li.className = "list-card";
+      const top = document.createElement("div");
+      top.className = "list-top";
+      const side = document.createElement("span");
+      side.className = `list-side ${s.side === "BUY" ? "green" : "red"}`;
+      side.textContent = `${s.symbol} ${s.side} · ${s.timeframe}`;
+      const st = document.createElement("span");
+      st.className = `list-pnl ${s.result === "win" ? "green" : s.result === "loss" ? "red" : "gold"}`;
+      st.textContent = s.status;
+      top.append(side, st);
+      const mid = document.createElement("div");
+      mid.className = "list-mid mono-xs muted";
+      mid.setAttribute("dir", "ltr");
+      mid.textContent = `E:${fmtCoinPrice(s.entry, false)} SL:${fmtCoinPrice(s.sl, false)} TP1:${fmtCoinPrice(s.tp1, false)}`;
+      const r = document.createElement("p");
+      r.className = "list-reason";
+      r.textContent = `${s.reasonFa} (${formatDubaiTime(new Date(s.at))})`;
+      li.append(top, mid, r);
+      ul.appendChild(li);
     }
   }
 
   function renderAutopilotAndStats() {
-    const stats = computeStats();
+    ensureMarketBuckets(activeMarket);
+    const allTrades = getAllClosedTrades();
+    const totalStats = computeStatsForList(allTrades);
+    const mktTrades = journalsByMarket[activeMarket] || [];
+    const mktStats = computeStatsForList(mktTrades);
+    const apOn = Boolean(apEnabledByMarket[activeMarket]);
+    const openTrade = openTradesByMarket[activeMarket] || null;
+    const st = marketState[activeMarket];
     const dailyLimitDollars = Math.round(paperBalance * (settings.maxDailyLossPct / 100) * 100) / 100;
 
-    $("autopilot-toggle").setAttribute("aria-checked", String(autopilotEnabled));
-    $("autopilot-toggle-label").textContent = autopilotEnabled ? "ON" : "OFF";
+    $("autopilot-toggle").setAttribute("aria-checked", String(apOn));
+    $("autopilot-toggle-label").textContent = apOn ? "ON" : "OFF";
     $("ap-risk-readout").textContent = `${settings.riskPct}%`;
-    $("ap-daily-limit-readout").textContent = `-${fmtUSD.format(dailyLimitDollars)}`;
+    $("ap-daily-limit-readout").textContent = `-${fmtUSD2.format(dailyLimitDollars)}`;
     const tpnlEl = $("ap-today-pnl");
-    tpnlEl.textContent = formatSignedUSD(stats.todayPnl);
-    tpnlEl.className = stats.todayPnl > 0 ? "green" : stats.todayPnl < 0 ? "red" : "";
+    tpnlEl.textContent = fmtSignedUSD(totalStats.todayPnl);
+    tpnlEl.className = totalStats.todayPnl > 0 ? "green" : totalStats.todayPnl < 0 ? "red" : "";
 
     const box = $("ap-signal-box");
     const main = $("ap-signal-main");
@@ -1369,115 +1553,111 @@
     if (emergencyStopped) {
       box.className = "ap-status-box stopped";
       main.textContent = "توقف فوری فعال شد / Emergency Stop";
-      sub.textContent = "اتوپایلوت خاموش و معامله باز بسته شد.";
-    } else if (dailyLossHaltedDay === todayKey || stats.todayPnl <= -dailyLimitDollars) {
+      sub.textContent = "اتوپایلوت خاموش شد.";
+    } else if (dailyLossHaltedDay === todayKey || totalStats.todayPnl <= -dailyLimitDollars) {
       box.className = "ap-status-box stopped";
       main.textContent = "سقف ضرر روزانه پر شد / Daily Loss Limit Reached";
       sub.textContent = "اتوپایلوت برای محافظت از حساب متوقف شد.";
-    } else if (marketStatus === "closed") {
+    } else if (activeMarket === GOLD_SYMBOL && st.status === "closed") {
       box.className = "ap-status-box closed";
       main.textContent = "بازار بسته، معامله نمی‌کنم / Market closed, no trading";
-      sub.textContent = "قیمت ثابت است — هیچ معامله‌ای باز نمی‌شود.";
-    } else if (!autopilotEnabled) {
+      sub.textContent = "قیمت طلا ثابت است — هیچ معامله‌ای باز نمی‌شود.";
+    } else if (!apOn) {
       box.className = "ap-status-box wait";
-      main.textContent = "اتوپایلوت خاموش است / Autopilot Off";
+      main.textContent = `اتوپایلوت ${activeMarket} خاموش است / Off`;
       sub.textContent = "برای پایش استراتژی مجازی روشن کنید.";
     } else if (openTrade) {
       box.className = `ap-status-box ${openTrade.side.toLowerCase()}`;
-      main.textContent = `معامله ${openTrade.side} باز / Open ${openTrade.side}`;
+      main.textContent = `معامله ${openTrade.side} باز روی ${activeMarket}`;
       sub.textContent = "پایش خودکار حد سود و حد ضرر فعال است.";
     } else {
       box.className = "ap-status-box wait";
       main.textContent = "صبر کن / Wait";
-      sub.textContent = "در انتظار سیگنال ۳/۳ روی بازار باز.";
+      sub.textContent = "در انتظار سیگنال ۳/۳.";
     }
 
-    // Open trade box
     if (openTrade) {
       $("ap-open-trade").hidden = false;
-      const sideBadge = $("open-trade-side");
-      sideBadge.className = `side-badge ${openTrade.side.toLowerCase()}`;
-      sideBadge.textContent = openTrade.side;
-      $("open-trade-entry").textContent = formatPriceNum(openTrade.entry);
-      $("open-trade-sl").textContent = formatPriceNum(openTrade.sl);
-      $("open-trade-tp1").textContent = formatPriceNum(openTrade.tp1);
-      $("open-trade-tp2").textContent = formatPriceNum(openTrade.tp2);
-      $("open-trade-meta").textContent = `Risk ${fmtUSD.format(openTrade.riskAmount)} (${settings.riskPct}%) · ${openTrade.units.toFixed(3)} oz`;
+      const sb = $("open-trade-side");
+      sb.className = `side-badge ${openTrade.side.toLowerCase()}`;
+      sb.textContent = `${openTrade.symbol} ${openTrade.side}`;
+      $("open-trade-entry").textContent = fmtCoinPrice(openTrade.entry, false);
+      $("open-trade-sl").textContent = fmtCoinPrice(openTrade.sl, false);
+      $("open-trade-tp1").textContent = fmtCoinPrice(openTrade.tp1, false);
+      $("open-trade-tp2").textContent = fmtCoinPrice(openTrade.tp2, false);
+      $("open-trade-meta").textContent = `Risk ${fmtUSD2.format(openTrade.riskAmount)} (${settings.riskPct}%) · ${openTrade.units.toFixed(4)} u`;
       const pnlEl = $("open-trade-pnl");
-      if (Number.isFinite(lastGoldPrice)) {
-        const pnl = openTrade.side === "BUY" ? (lastGoldPrice - openTrade.entry) * openTrade.units : (openTrade.entry - lastGoldPrice) * openTrade.units;
+      if (Number.isFinite(st.lastPrice)) {
+        const pnl = openTrade.side === "BUY" ? (st.lastPrice - openTrade.entry) * openTrade.units : (openTrade.entry - st.lastPrice) * openTrade.units;
         pnlEl.className = `live-pnl ${pnl >= 0 ? "green" : "red"}`;
-        pnlEl.textContent = formatSignedUSD(pnl);
+        pnlEl.textContent = fmtSignedUSD(pnl);
       } else {
-        pnlEl.className = "live-pnl";
         pnlEl.textContent = "--";
       }
     } else {
       $("ap-open-trade").hidden = true;
     }
 
-    // Balance & Stats (Paper + Journal tabs)
-    const wrStr = stats.winRate !== null ? `${stats.winRate.toFixed(1)}%` : "--";
-    const pfStr = stats.profitFactor === null ? "--" : !Number.isFinite(stats.profitFactor) ? "∞" : stats.profitFactor.toFixed(2);
-    const ddStr = `${stats.maxDDPct.toFixed(2)}%`;
+    $("paper-balance").textContent = fmtUSD2.format(paperBalance);
+    $("ap-stat-lbl-trades").textContent = `Trades (${activeMarket})`;
+    $("stat-total-trades").textContent = String(mktStats.total);
+    $("stat-win-rate").textContent = mktStats.winRate !== null ? `${mktStats.winRate.toFixed(1)}%` : "--";
+    $("stat-pf").textContent = mktStats.profitFactor === null ? "--" : !Number.isFinite(mktStats.profitFactor) ? "∞" : mktStats.profitFactor.toFixed(2);
+    $("stat-all-trades").textContent = String(totalStats.total);
 
-    $("paper-balance").textContent = fmtUSD.format(paperBalance);
-    $("stat-total-trades").textContent = String(stats.total);
-    $("stat-win-rate").textContent = wrStr;
-    $("stat-pf").textContent = pfStr;
-    $("stat-max-dd").textContent = ddStr;
-
-    $("j-balance-readout").textContent = fmtUSD.format(paperBalance);
-    $("j-weekly-trades").textContent = String(stats.weeklyTrades);
+    // Journal tab (ALL vs active market)
+    const scopeList = journalScope === "ALL" ? allTrades : mktTrades;
+    const scopeStats = computeStatsForList(scopeList);
+    $("scope-all-btn").classList.toggle("active", journalScope === "ALL");
+    $("scope-market-btn").classList.toggle("active", journalScope === "MARKET");
+    $("j-balance-readout").textContent = fmtUSD2.format(paperBalance);
+    $("j-weekly-trades").textContent = String(scopeStats.weeklyTrades);
     const wpnl = $("j-weekly-pnl");
-    wpnl.textContent = formatSignedUSD(stats.weeklyPnl);
-    wpnl.className = stats.weeklyPnl > 0 ? "green" : stats.weeklyPnl < 0 ? "red" : "";
-    $("j-stat-pf").textContent = pfStr;
-    $("j-stat-dd").textContent = ddStr;
+    wpnl.textContent = fmtSignedUSD(scopeStats.weeklyPnl);
+    wpnl.className = scopeStats.weeklyPnl > 0 ? "green" : scopeStats.weeklyPnl < 0 ? "red" : "";
+    $("j-stat-wr").textContent = scopeStats.winRate !== null ? `${scopeStats.winRate.toFixed(1)}%` : "--";
+    $("j-stat-pf").textContent = scopeStats.profitFactor === null ? "--" : !Number.isFinite(scopeStats.profitFactor) ? "∞" : scopeStats.profitFactor.toFixed(2);
+    $("j-stat-total").textContent = String(scopeStats.total);
+    $("j-stat-dd").textContent = `${scopeStats.maxDDPct.toFixed(2)}%`;
 
-    // Real mode lock (strictly >= 30 closed real paper trades!)
-    const pct = Math.min(100, (stats.total / REAL_MODE_REQUIRED_TRADES) * 100);
-    $("real-progress-text").textContent = `${stats.total} / ${REAL_MODE_REQUIRED_TRADES}`;
+    // Real mode lock (strictly >= 30 total real closed paper trades)
+    const pct = Math.min(100, (totalStats.total / REAL_MODE_REQUIRED_TRADES) * 100);
+    $("real-progress-text").textContent = `${totalStats.total} / ${REAL_MODE_REQUIRED_TRADES}`;
     $("real-progress-fill").style.width = `${pct}%`;
     const lockCard = $("real-mode-card");
-    if (stats.total >= REAL_MODE_REQUIRED_TRADES) {
+    if (totalStats.total >= REAL_MODE_REQUIRED_TRADES) {
       lockCard.classList.add("unlocked");
       $("real-mode-title").textContent = "شرط ۳۰ معامله تکمیل شد — نیازمند سرور امن";
-      $("real-mode-reason").textContent = "شما حداقل ۳۰ معامله بسته شده در حساب مجازی ثبت کرده‌اید. برای شروع معاملات واقعی، اتصال به سرور امن مستقل الزامی است.";
     } else {
       lockCard.classList.remove("unlocked");
       $("real-mode-title").textContent = "حالت واقعی قفل است / Real Mode Locked";
-      $("real-mode-reason").textContent = `برای محافظت از سرمایه شما، حالت واقعی تا ثبت حداقل ۳۰ معامله بسته‌شده واقعی در حساب مجازی قفل می‌ماند (${stats.total}/30). باز شدن با داده جعلی ممکن نیست.`;
+      $("real-mode-reason").textContent = `حالت واقعی تا ثبت حداقل ۳۰ معامله بسته‌شده واقعی در حساب مجازی قفل می‌ماند (${totalStats.total}/30). باز شدن با داده جعلی ممکن نیست.`;
     }
 
-    // Trade Journal list
-    $("journal-count").textContent = `(${journal.length})`;
+    $("journal-count").textContent = `(${scopeList.length})`;
     const jList = $("journal-list");
     const jEmpty = $("journal-empty");
-    if (journal.length === 0) {
-      jEmpty.hidden = false;
-      jList.hidden = true;
-      jList.textContent = "";
-    } else {
+    if (scopeList.length === 0) { jEmpty.hidden = false; jList.hidden = true; jList.textContent = ""; }
+    else {
       jEmpty.hidden = true;
       jList.hidden = false;
       jList.textContent = "";
-      for (const t of journal) {
+      for (const t of scopeList) {
         const li = document.createElement("li");
         li.className = "list-card";
         const top = document.createElement("div");
         top.className = "list-top";
         const side = document.createElement("span");
         side.className = `list-side ${t.side === "BUY" ? "green" : "red"}`;
-        side.textContent = `${t.side} · ${t.reason}`;
+        side.textContent = `${t.symbol} ${t.side} · ${t.reason}`;
         const pnl = document.createElement("span");
         pnl.className = `list-pnl ${t.pnl >= 0 ? "green" : "red"}`;
-        pnl.textContent = formatSignedUSD(t.pnl);
+        pnl.textContent = fmtSignedUSD(t.pnl);
         top.append(side, pnl);
         const mid = document.createElement("div");
         mid.className = "list-mid mono-xs muted";
         mid.setAttribute("dir", "ltr");
-        mid.textContent = `${formatPriceNum(t.entry)} → ${formatPriceNum(t.exit)} | SL:${formatPriceNum(t.sl)} TP1:${formatPriceNum(t.tp1)}`;
+        mid.textContent = `${fmtCoinPrice(t.entry, false)} → ${fmtCoinPrice(t.exit, false)} | SL:${fmtCoinPrice(t.sl, false)}`;
         const reason = document.createElement("p");
         reason.className = "list-reason";
         reason.textContent = `${t.entryReason || ""} · ${formatDubaiTime(new Date(t.closedAt))}`;
@@ -1486,30 +1666,503 @@
       }
     }
 
-    renderBalanceCurve("ap-balance-canvas", stats.curve);
-    renderBalanceCurve("journal-balance-canvas", stats.curve);
+    renderBalanceCurve("ap-balance-canvas", totalStats.curve);
+    renderBalanceCurve("journal-balance-canvas", scopeStats.curve);
   }
 
+  // ==================== TOP 50 LIST, TREND CACHE & SCANNER ====================
+  function isTrendFresh(entry) {
+    return entry && Number.isFinite(entry.fetchedAt) && Date.now() - entry.fetchedAt < TREND_CACHE_TTL_MS;
+  }
+
+  function renderTop50List() {
+    const ul = $("top50-list");
+    const loading = $("top50-loading");
+    if (!ul || top50Coins.length === 0) return;
+
+    loading.hidden = true;
+    ul.hidden = false;
+
+    const q = top50Search.trim().toLowerCase();
+    const filtered = top50Coins.filter((c) => {
+      if (!q) return true;
+      const info = coinNameInfo(c.symbol);
+      return (
+        c.symbol.toLowerCase().includes(q) ||
+        info.en.toLowerCase().includes(q) ||
+        info.fa.includes(q)
+      );
+    });
+
+    const favSet = new Set(favorites);
+    const sorted = [...filtered].sort((a, b) => {
+      const af = favSet.has(a.symbol) ? 1 : 0;
+      const bf = favSet.has(b.symbol) ? 1 : 0;
+      if (af !== bf) return bf - af; // Favorites ALWAYS on top
+
+      if (top50Sort === "confidence") {
+        const ta = isTrendFresh(trendCache[a.symbol]) ? trendCache[a.symbol] : null;
+        const tb = isTrendFresh(trendCache[b.symbol]) ? trendCache[b.symbol] : null;
+        const ca = ta ? ta.confidence : -1;
+        const cb = tb ? tb.confidence : -1;
+        if (ca !== cb) return cb - ca;
+        const sa = ta ? ta.spreadPct : -1;
+        const sb = tb ? tb.spreadPct : -1;
+        if (sa !== sb) return sb - sa;
+      }
+      return a.rank - b.rank;
+    });
+
+    $("top50-source").textContent = top50Source;
+    if (top50LastUpdated) $("top50-updated").textContent = formatDubaiTime(top50LastUpdated);
+
+    ul.textContent = "";
+    for (const c of sorted) {
+      const info = coinNameInfo(c.symbol);
+      const isFav = favSet.has(c.symbol);
+      const li = document.createElement("li");
+      li.className = "coin-row";
+      li.dataset.symbol = c.symbol;
+
+      const top = document.createElement("div");
+      top.className = "coin-top";
+
+      const left = document.createElement("div");
+      left.className = "coin-left";
+      const rank = document.createElement("span");
+      rank.className = "coin-rank";
+      rank.textContent = String(c.rank);
+
+      const star = document.createElement("button");
+      star.type = "button";
+      star.className = `star-btn${isFav ? " fav" : ""}`;
+      star.textContent = isFav ? "★" : "☆";
+      star.setAttribute("aria-label", isFav ? "Remove favorite" : "Add favorite");
+      star.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (favorites.includes(c.symbol)) favorites = favorites.filter((s) => s !== c.symbol);
+        else favorites.push(c.symbol);
+        saveJSON(KEYS.FAVS, favorites);
+        renderTop50List();
+      });
+
+      const names = document.createElement("div");
+      names.className = "coin-names";
+      const sym = document.createElement("span");
+      sym.className = "coin-sym";
+      sym.textContent = c.symbol;
+      const fa = document.createElement("span");
+      fa.className = "coin-name-fa";
+      fa.textContent = `${info.fa} · ${info.en}`;
+      names.append(sym, fa);
+      left.append(rank, star, names);
+
+      const right = document.createElement("div");
+      right.className = "coin-right";
+      const pr = document.createElement("span");
+      pr.className = "coin-price";
+      pr.textContent = fmtCoinPrice(c.price);
+      const sub = document.createElement("div");
+      sub.className = "coin-sub-metrics";
+      const chg = document.createElement("span");
+      chg.className = c.changePct >= 0 ? "green" : "red";
+      chg.textContent = `${c.changePct >= 0 ? "+" : ""}${c.changePct.toFixed(2)}%`;
+      const vol = document.createElement("span");
+      vol.className = "coin-vol";
+      vol.textContent = fmtCompactVol(c.turnover);
+      sub.append(chg, vol);
+      right.append(pr, sub);
+      top.append(left, right);
+
+      // Second line: Trend • Confidence N/3 • RSI XX + 3-segment bar
+      const tLine = document.createElement("div");
+      tLine.className = "coin-trend-line";
+      const cached = trendCache[c.symbol];
+      const tText = document.createElement("span");
+      const bars = document.createElement("div");
+      bars.className = "conf-bars";
+
+      if (cached && Number.isFinite(cached.confidence)) {
+        const cls = cached.trend === "up" ? "up" : cached.trend === "down" ? "down" : "neutral";
+        const faTrend = cached.trend === "up" ? "روند صعودی" : cached.trend === "down" ? "روند نزولی" : "روند خنثی";
+        const enTrend = cached.trend === "up" ? "Bullish" : cached.trend === "down" ? "Bearish" : "Neutral";
+        const label = settings.lang === "en" ? enTrend : faTrend;
+        tText.className = `coin-trend-text ${cls}`;
+        tText.textContent = `${label} • اعتماد ${cached.confidence}/3 • RSI ${Math.round(cached.rsi14)}`;
+        for (let i = 0; i < 3; i += 1) {
+          const b = document.createElement("span");
+          b.className = `conf-bar${i < cached.confidence ? ` on-${cls}` : ""}`;
+          bars.appendChild(b);
+        }
+      } else {
+        tText.className = "coin-trend-text neutral";
+        tText.textContent = "در حال محاسبه / Calculating…";
+        for (let i = 0; i < 3; i += 1) {
+          const b = document.createElement("span");
+          b.className = "conf-bar";
+          bars.appendChild(b);
+        }
+      }
+      tLine.append(tText, bars);
+
+      li.append(top, tLine);
+      li.addEventListener("click", () => {
+        selectMarket(c.symbol);
+        switchTab("market");
+      });
+      ul.appendChild(li);
+    }
+  }
+
+  async function loadTop50TrendsInBackground() {
+    if (trendBatchRunning || top50Coins.length === 0) return;
+    trendBatchRunning = true;
+    const gen = ++trendBatchGen;
+    const stale = top50Coins.filter((c) => !isTrendFresh(trendCache[c.symbol]));
+    const batchSize = 4;
+
+    for (let i = 0; i < stale.length; i += batchSize) {
+      if (gen !== trendBatchGen) break;
+      const batch = stale.slice(i, i + batchSize);
+      await Promise.allSettled(
+        batch.map(async (c) => {
+          try {
+            const { candles } = await fetchCryptoKlines(c.symbol, "15m", 45);
+            const tc = computeTrendConfidenceFromCandles(candles);
+            if (tc) {
+              trendCache[c.symbol] = tc;
+              // Reuse fetched real 15m candles
+              ensureMarketBuckets(c.symbol);
+              candlesByMarket[c.symbol]["15m"] = candles.slice(-MAX_CANDLES_PER_TF);
+            }
+          } catch {
+            // Skip coin cleanly; never invent fake trend data
+          }
+        })
+      );
+      saveJSON(KEYS.TREND_CACHE, trendCache);
+      if (activeTab === "top50") renderTop50List();
+      await new Promise((r) => setTimeout(r, 40)); // Yield to keep UI responsive
+    }
+    trendBatchRunning = false;
+  }
+
+  async function refreshTop50() {
+    const errEl = $("top50-error");
+    try {
+      const { coins, source } = await fetchTop50Tickers();
+      top50Coins = coins;
+      top50Source = source;
+      top50LastUpdated = new Date();
+      errEl.hidden = true;
+      renderTop50List();
+      updateHomeSnapshot();
+      loadTop50TrendsInBackground();
+    } catch {
+      $("top50-loading").hidden = true;
+      errEl.textContent = "خطا در دریافت لیست ۵۰ ارز / Failed to fetch Top 50 tickers";
+      errEl.hidden = false;
+    }
+  }
+
+  async function runTop50Scanner() {
+    if (scannerRunning) return;
+    scannerRunning = true;
+    const box = $("scanner-box");
+    const status = $("scanner-status");
+    const listEl = $("scanner-results-list");
+    const btn = $("scan-top50-btn");
+    box.hidden = false;
+    listEl.hidden = true;
+    listEl.textContent = "";
+    btn.disabled = true;
+
+    if (top50Coins.length === 0) {
+      status.textContent = "در حال دریافت لیست ۵۰ ارز… / Fetching Top 50…";
+      await refreshTop50();
+    }
+
+    const total = top50Coins.length;
+    const hits = [];
+    const batchSize = 5;
+
+    for (let i = 0; i < total; i += batchSize) {
+      const batch = top50Coins.slice(i, i + batchSize);
+      status.textContent = `در حال اسکن ۱۵ دقیقه‌ای (${Math.min(i + batchSize, total)}/${total})…`;
+      await Promise.allSettled(
+        batch.map(async (c) => {
+          let tc = isTrendFresh(trendCache[c.symbol]) ? trendCache[c.symbol] : null;
+          if (!tc) {
+            const { candles } = await fetchCryptoKlines(c.symbol, "15m", 45);
+            tc = computeTrendConfidenceFromCandles(candles);
+            if (tc) trendCache[c.symbol] = tc;
+          }
+          if (tc && tc.confidence === 3 && (tc.signal === "BUY" || tc.signal === "SELL")) {
+            hits.push({ coin: c, tc });
+          }
+        })
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    }
+
+    saveJSON(KEYS.TREND_CACHE, trendCache);
+    hits.sort((a, b) => b.tc.spreadPct - a.tc.spreadPct);
+
+    if (hits.length === 0) {
+      status.textContent = "الان سیگنالی نیست / No signal now (0 coins at 3/3)";
+      listEl.hidden = true;
+    } else {
+      status.textContent = `${hits.length} سیگنال قوی (3/3) یافت شد / Real 3/3 signals found:`;
+      listEl.hidden = false;
+      listEl.textContent = "";
+      let foundNew = false;
+      for (const { coin, tc } of hits) {
+        const key = `${coin.symbol}:${tc.signal}`;
+        if (!seenScannerSignals.has(key)) {
+          seenScannerSignals.add(key);
+          foundNew = true;
+        }
+        const li = document.createElement("li");
+        li.className = "list-card";
+        li.style.cursor = "pointer";
+        const top = document.createElement("div");
+        top.className = "list-top";
+        const sym = document.createElement("span");
+        sym.className = `list-side ${tc.signal === "BUY" ? "green" : "red"}`;
+        sym.textContent = `${coin.symbol} · ${tc.signal === "BUY" ? "خرید BUY" : "فروش SELL"} 3/3`;
+        const pr = document.createElement("span");
+        pr.className = "mono-xs";
+        pr.textContent = fmtCoinPrice(coin.price);
+        top.append(sym, pr);
+        const desc = document.createElement("p");
+        desc.className = "list-reason";
+        desc.textContent = `15m ${tc.trend === "up" ? "روند صعودی" : "روند نزولی"} • RSI ${tc.rsi14.toFixed(1)} • EMA spread ${tc.spreadPct.toFixed(2)}%`;
+        li.append(top, desc);
+        li.addEventListener("click", () => { selectMarket(coin.symbol); switchTab("market"); });
+        listEl.appendChild(li);
+      }
+      if (foundNew) {
+        playBeeps(5);
+        showGlobalBanner("gold", `اسکن ۵۰ ارز: ${hits.length} سیگنال 3/3 یافت شد`, hits.slice(0, 3).map((h) => `${h.coin.symbol} ${h.tc.signal}`).join(" · "));
+        logAlertEvent("signal", `اسکن ۵۰ ارز: ${hits.length} سیگنال`, hits.slice(0, 4).map((h) => `${h.coin.symbol} ${h.tc.signal}`).join(", "));
+      }
+    }
+
+    renderTop50List();
+    btn.disabled = false;
+    scannerRunning = false;
+  }
+
+  // ==================== ACTIVE MARKET POLLING (5s) ====================
+  function recordTickForGold(price, fetchedAt) {
+    const ms = fetchedAt.getTime();
+    for (const [tf, spec] of Object.entries(TIMEFRAMES)) {
+      const arr = candlesByMarket[GOLD_SYMBOL][tf];
+      const bucket = Math.floor(ms / spec.ms) * spec.ms;
+      const last = arr[arr.length - 1];
+      if (!last || last.t !== bucket) {
+        arr.push({ t: bucket, o: price, h: price, l: price, c: price });
+        if (arr.length > MAX_CANDLES_PER_TF) candlesByMarket[GOLD_SYMBOL][tf] = arr.slice(-MAX_CANDLES_PER_TF);
+      } else {
+        last.h = Math.max(last.h, price);
+        last.l = Math.min(last.l, price);
+        last.c = price;
+      }
+    }
+    saveJSON(KEYS.CANDLES_GOLD, candlesByMarket[GOLD_SYMBOL]);
+  }
+
+  function updateLiveCryptoCandle(symbol, price, fetchedAt) {
+    const ms = fetchedAt.getTime();
+    for (const tf of ["15m", settings.timeframe]) {
+      const arr = candlesByMarket[symbol][tf];
+      if (!Array.isArray(arr) || arr.length === 0) continue;
+      const dur = TIMEFRAMES[tf].ms;
+      const bucket = Math.floor(ms / dur) * dur;
+      const last = arr[arr.length - 1];
+      if (last.t === bucket) {
+        last.h = Math.max(last.h, price);
+        last.l = Math.min(last.l, price);
+        last.c = price;
+      } else if (bucket > last.t) {
+        arr.push({ t: bucket, o: price, h: price, l: price, c: price });
+        if (arr.length > MAX_CANDLES_PER_TF) candlesByMarket[symbol][tf] = arr.slice(-MAX_CANDLES_PER_TF);
+      }
+    }
+  }
+
+  function flashPrice(dir) {
+    const el = $("gold-price");
+    el.classList.remove("flash-up", "flash-down");
+    if (priceFlashTimer) clearTimeout(priceFlashTimer);
+    if (dir === "up" || dir === "down") {
+      el.classList.add(dir === "up" ? "flash-up" : "flash-down");
+      priceFlashTimer = setTimeout(() => el.classList.remove("flash-up", "flash-down"), 800);
+    }
+  }
+
+  function processPriceTick(symbol, price, sourceLabel, fetchedAt) {
+    ensureMarketBuckets(symbol);
+    const st = marketState[symbol];
+    const prev = st.prevPrice;
+    st.sourceLabel = sourceLabel;
+    st.lastFetchedAt = fetchedAt;
+
+    if (isCrypto(symbol)) {
+      st.status = "open"; // Crypto ALWAYS open 24/7
+      st.unchanged = 0;
+      updateLiveCryptoCandle(symbol, price, fetchedAt);
+    } else {
+      recordTickForGold(price, fetchedAt);
+      if (prev === null) { st.unchanged = 1; st.status = "checking"; }
+      else if (price === prev) { st.unchanged += 1; st.status = st.unchanged >= MARKET_CLOSED_UNCHANGED_FETCHES ? "closed" : "checking"; }
+      else { st.unchanged = 0; st.status = "open"; }
+    }
+
+    if (symbol === activeMarket) {
+      const deltaEl = $("gold-change");
+      deltaEl.className = "price-delta";
+      if (prev === null) {
+        deltaEl.classList.add("neutral");
+        deltaEl.setAttribute("dir", "rtl");
+        deltaEl.textContent = "اولین دریافت · Initial fetch";
+      } else {
+        const diff = price - prev;
+        const pct = prev !== 0 ? (diff / prev) * 100 : 0;
+        if (diff > 0) {
+          deltaEl.classList.add("up"); deltaEl.setAttribute("dir", "ltr");
+          deltaEl.textContent = `▲ +${fmtCoinPrice(Math.abs(diff))} (+${Math.abs(pct).toFixed(2)}%)`;
+          flashPrice("up");
+        } else if (diff < 0) {
+          deltaEl.classList.add("down"); deltaEl.setAttribute("dir", "ltr");
+          deltaEl.textContent = `▼ -${fmtCoinPrice(Math.abs(diff))} (-${Math.abs(pct).toFixed(2)}%)`;
+          flashPrice("down");
+        } else {
+          deltaEl.classList.add("neutral"); deltaEl.setAttribute("dir", "rtl");
+          deltaEl.textContent = "بدون تغییر · No change";
+        }
+      }
+    }
+
+    st.prevPrice = price;
+    st.lastPrice = price;
+
+    // Auto-close open trade for this market on TP1/SL
+    const trade = openTradesByMarket[symbol];
+    if (trade) {
+      if (trade.side === "BUY") {
+        if (price >= trade.tp1) closePaperTrade(symbol, price, "TP1", fetchedAt);
+        else if (price <= trade.sl) closePaperTrade(symbol, price, "SL", fetchedAt);
+      } else {
+        if (price <= trade.tp1) closePaperTrade(symbol, price, "TP1", fetchedAt);
+        else if (price >= trade.sl) closePaperTrade(symbol, price, "SL", fetchedAt);
+      }
+    }
+
+    checkPriceAlert(symbol, price, fetchedAt);
+
+    const sig = evaluateSignal(symbol, price);
+    recordSignalAndUpdate(symbol, sig, price, fetchedAt);
+
+    if (
+      apEnabledByMarket[symbol] &&
+      !emergencyStopped &&
+      !openTradesByMarket[symbol] &&
+      (isCrypto(symbol) || st.status === "open") &&
+      sig.action !== "WAIT" &&
+      sig.candleKey !== lastSigKeyByMarket[symbol]
+    ) {
+      openPaperTradeFromSignal(symbol, sig, fetchedAt);
+    }
+
+    if (symbol === activeMarket) {
+      renderMarketHeader();
+      renderPriceHero();
+      renderSignalTab(sig);
+      renderMainChart();
+      renderAutopilotAndStats();
+    }
+  }
+
+  async function pollActiveMarket() {
+    if (isFetchingPrice) return;
+    isFetchingPrice = true;
+    const sym = activeMarket;
+    try {
+      if (sym === GOLD_SYMBOL) {
+        const data = await fetchJSONWithTimeout(GOLD_API_URL);
+        const price = typeof data?.price === "number" ? data.price : Number.NaN;
+        if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid gold price");
+        processPriceTick(GOLD_SYMBOL, price, "gold-api.com", new Date());
+      } else {
+        const { price, source } = await fetchCryptoTickerPrice(sym);
+        processPriceTick(sym, price, source, new Date());
+      }
+    } catch {
+      ensureMarketBuckets(sym);
+      marketState[sym].prevPrice = null;
+      marketState[sym].lastPrice = null;
+      marketState[sym].status = "error";
+      if (sym === activeMarket) {
+        renderMarketHeader();
+        renderPriceHero();
+        renderSignalTab(evaluateSignal(sym, NaN));
+      }
+    } finally {
+      isFetchingPrice = false;
+    }
+  }
+
+  async function loadCryptoMarketHistory(symbol) {
+    if (!isCrypto(symbol)) return;
+    ensureMarketBuckets(symbol);
+    try {
+      const [tfRes, m15Res] = await Promise.all([
+        fetchCryptoKlines(symbol, settings.timeframe, 100),
+        settings.timeframe === "15m" ? null : fetchCryptoKlines(symbol, "15m", 60),
+      ]);
+      candlesByMarket[symbol][settings.timeframe] = tfRes.candles.slice(-MAX_CANDLES_PER_TF);
+      if (m15Res) candlesByMarket[symbol]["15m"] = m15Res.candles.slice(-MAX_CANDLES_PER_TF);
+      const tc = computeTrendConfidenceFromCandles(candlesByMarket[symbol]["15m"]);
+      if (tc) { trendCache[symbol] = tc; saveJSON(KEYS.TREND_CACHE, trendCache); }
+      marketState[symbol].sourceLabel = tfRes.source;
+      const last = tfRes.candles[tfRes.candles.length - 1];
+      if (last && symbol === activeMarket) {
+        processPriceTick(symbol, last.c, tfRes.source, new Date());
+      }
+    } catch {
+      // pollActiveMarket handles error UI cleanly
+    }
+  }
+
+  function selectMarket(symbol) {
+    activeMarket = symbol;
+    ensureMarketBuckets(symbol);
+    saveJSON(KEYS.ACTIVE_MARKET, symbol);
+    renderMarketSelector();
+    renderMarketHeader();
+    renderPriceHero();
+    renderSignalTab(evaluateSignal(symbol, marketState[symbol].lastPrice ?? NaN));
+    renderMainChart();
+    renderAutopilotAndStats();
+    if (isCrypto(symbol)) loadCryptoMarketHistory(symbol);
+    pollActiveMarket();
+  }
+
+  // Alerts, Risk Calc, Language, CSV Export
   function renderAlertUI() {
     const pill = $("alert-status-pill");
     const form = $("alert-form");
     const panel = $("active-alert-panel");
     pill.className = "alert-status-pill";
-    if (!currentAlert) {
-      pill.classList.add("off");
-      pill.textContent = "Off";
-      form.hidden = false;
-      panel.hidden = true;
-      return;
-    }
-    form.hidden = true;
-    panel.hidden = false;
-    const dirLabel = currentAlert.direction === "above" ? "بالاتر از / Above" : "پایین‌تر از / Below";
-    $("active-alert-condition").textContent = `${dirLabel} ${fmtUSD.format(currentAlert.target)}`;
+    if (!currentAlert) { pill.classList.add("off"); pill.textContent = "Off"; form.hidden = false; panel.hidden = true; return; }
+    form.hidden = true; panel.hidden = false;
+    const sym = currentAlert.symbol || GOLD_SYMBOL;
+    $("active-alert-condition").textContent = `${sym} · ${currentAlert.direction === "above" ? "بالاتر از / Above" : "پایین‌تر از / Below"} ${fmtCoinPrice(currentAlert.target)}`;
     if (currentAlert.triggered) {
       pill.classList.add(currentAlert.direction === "above" ? "triggered-above" : "triggered-below");
       pill.textContent = "Triggered";
-      $("active-alert-sub").textContent = `فعال شد در ${fmtUSD.format(currentAlert.triggeredPrice || 0)} · ${formatDubaiTime(new Date(currentAlert.triggeredAt || Date.now()))}`;
+      $("active-alert-sub").textContent = `فعال شد در ${fmtCoinPrice(currentAlert.triggeredPrice || 0)} · ${formatDubaiTime(new Date(currentAlert.triggeredAt || Date.now()))}`;
     } else {
       pill.classList.add("active");
       pill.textContent = "Active";
@@ -1518,40 +2171,23 @@
   }
 
   function renderAlertHistory() {
-    const list = $("alert-history-list");
+    const ul = $("alert-history-list");
     const empty = $("alert-history-empty");
-    if (alertHistory.length === 0) {
-      empty.hidden = false;
-      list.hidden = true;
-      list.textContent = "";
-      return;
-    }
-    empty.hidden = true;
-    list.hidden = false;
-    list.textContent = "";
+    if (alertHistory.length === 0) { empty.hidden = false; ul.hidden = true; ul.textContent = ""; return; }
+    empty.hidden = true; ul.hidden = false; ul.textContent = "";
     for (const a of alertHistory) {
       const li = document.createElement("li");
       li.className = "list-card";
       const top = document.createElement("div");
       top.className = "list-top";
-      const t = document.createElement("span");
-      t.className = "list-side gold";
-      t.textContent = a.title;
-      const tm = document.createElement("span");
-      tm.className = "mono-xs muted";
-      tm.setAttribute("dir", "ltr");
-      tm.textContent = formatDubaiTime(new Date(a.at));
+      const t = document.createElement("span"); t.className = "list-side gold"; t.textContent = a.title;
+      const tm = document.createElement("span"); tm.className = "mono-xs muted"; tm.setAttribute("dir", "ltr"); tm.textContent = formatDubaiTime(new Date(a.at));
       top.append(t, tm);
       if (a.detail) {
-        const d = document.createElement("p");
-        d.className = "list-reason mono-xs";
-        d.setAttribute("dir", "ltr");
-        d.textContent = a.detail;
+        const d = document.createElement("p"); d.className = "list-reason mono-xs"; d.setAttribute("dir", "ltr"); d.textContent = a.detail;
         li.append(top, d);
-      } else {
-        li.appendChild(top);
-      }
-      list.appendChild(li);
+      } else li.append(top);
+      ul.appendChild(li);
     }
   }
 
@@ -1560,38 +2196,24 @@
     const risk = parseFloat($("calc-risk").value);
     const entry = parseFloat($("calc-entry").value);
     const sl = parseFloat($("calc-sl").value);
-    const errEl = $("calc-error");
-
+    const err = $("calc-error");
     if (!$("calc-entry").value.trim() || !$("calc-sl").value.trim()) {
-      errEl.hidden = true;
-      $("calc-lot").textContent = "--";
-      $("calc-oz").textContent = "--";
-      $("calc-max-loss").textContent = "--";
-      $("calc-tps").textContent = "--";
-      return;
+      err.hidden = true; $("calc-lot").textContent = "--"; $("calc-oz").textContent = "--"; $("calc-max-loss").textContent = "--"; $("calc-tps").textContent = "--"; return;
     }
-
     const res = calculatePositionSize(bal, risk, entry, sl);
-    if (res.error) {
-      errEl.textContent = res.error;
-      errEl.hidden = false;
-      $("calc-lot").textContent = "--";
-      $("calc-oz").textContent = "--";
-      $("calc-max-loss").textContent = "--";
-      $("calc-tps").textContent = "--";
-      return;
-    }
-    errEl.hidden = true;
+    if (res.error) { err.textContent = res.error; err.hidden = false; return; }
+    err.hidden = true;
     $("calc-lot").textContent = `${res.lots.toFixed(4)} lot`;
-    $("calc-oz").textContent = `${res.ounces.toFixed(3)} oz`;
-    $("calc-max-loss").textContent = `-${fmtUSD.format(res.maxLoss)}`;
-    $("calc-tps").textContent = `${formatPriceNum(res.tp1)} / ${formatPriceNum(res.tp2)}`;
+    $("calc-oz").textContent = `${res.ounces.toFixed(4)}`;
+    $("calc-max-loss").textContent = `-${fmtUSD2.format(res.maxLoss)}`;
+    $("calc-tps").textContent = `${fmtCoinPrice(res.tp1, false)} / ${fmtCoinPrice(res.tp2, false)}`;
   }
 
   function applyLanguage() {
     document.documentElement.setAttribute("data-lang", settings.lang);
     document.documentElement.setAttribute("lang", settings.lang === "en" ? "en" : "fa");
     document.documentElement.setAttribute("dir", settings.lang === "en" ? "ltr" : "rtl");
+    if (activeTab === "top50") renderTop50List();
   }
 
   function syncSettingsUI() {
@@ -1603,240 +2225,230 @@
     $("setting-sound").checked = settings.soundEnabled;
     $("toggle-signal-alert").checked = settings.signalAlerts;
     $("toggle-trade-alert").checked = settings.tradeAlerts;
-    document.querySelectorAll(".tf-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.tf === settings.timeframe);
-    });
+    document.querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b.dataset.tf === settings.timeframe));
     applyLanguage();
   }
 
-  // Export journal CSV
   function exportJournalCSV() {
-    const header = ["time_utc", "side", "entry", "exit", "sl", "tp1", "tp2", "pnl_usd", "reason", "balance_after", "entry_reason"];
+    const trades = journalScope === "ALL" ? getAllClosedTrades() : (journalsByMarket[activeMarket] || []);
+    const header = ["symbol", "time_utc", "side", "entry", "exit", "sl", "tp1", "tp2", "pnl_usd", "reason", "balance_after", "entry_reason"];
     const rows = [header.join(",")];
-    for (const t of journal) {
+    for (const t of trades) {
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      rows.push([
-        esc(t.closedAt), esc(t.side), t.entry, t.exit, t.sl, t.tp1, t.tp2,
-        t.pnl, esc(t.reason), t.balanceAfter, esc(t.entryReason),
-      ].join(","));
+      rows.push([esc(t.symbol), esc(t.closedAt), esc(t.side), t.entry, t.exit, t.sl, t.tp1, t.tp2, t.pnl, esc(t.reason), t.balanceAfter, esc(t.entryReason)].join(","));
     }
-    const csv = "\uFEFF" + rows.join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const blob = new Blob(["\uFEFF" + rows.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `herang-journal-${fmtIsoDay.format(new Date())}.csv`;
+    a.download = `herang-journal-${journalScope === "ALL" ? "all" : activeMarket}-${fmtIsoDay.format(new Date())}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // Gold Price Polling (every 5 seconds)
-  function flashPrice(dir) {
-    const el = $("gold-price");
-    el.classList.remove("flash-up", "flash-down");
-    if (goldFlashTimer) clearTimeout(goldFlashTimer);
-    if (dir === "up" || dir === "down") {
-      el.classList.add(dir === "up" ? "flash-up" : "flash-down");
-      goldFlashTimer = setTimeout(() => el.classList.remove("flash-up", "flash-down"), 800);
-    }
-  }
-
-  function handleGoldSuccess(price, fetchedAt) {
-    $("gold-loading").hidden = true;
-    $("gold-error-wrap").hidden = true;
-    $("gold-price-wrap").hidden = false;
-    $("gold-meta").hidden = false;
-    $("gold-price").textContent = fmtUSD.format(price);
-    $("gold-updated-time").textContent = formatDubaiTime(fetchedAt);
-
-    const deltaEl = $("gold-change");
-    deltaEl.className = "price-delta";
-    if (previousGoldPrice === null) {
-      unchangedFetchCount = 1;
-      marketStatus = "checking";
-      deltaEl.classList.add("neutral");
-      deltaEl.setAttribute("dir", "rtl");
-      deltaEl.textContent = "اولین دریافت · Initial fetch";
-    } else {
-      const diff = price - previousGoldPrice;
-      const pct = previousGoldPrice !== 0 ? (diff / previousGoldPrice) * 100 : 0;
-      if (diff > 0) {
-        unchangedFetchCount = 0;
-        marketStatus = "open";
-        deltaEl.classList.add("up");
-        deltaEl.setAttribute("dir", "ltr");
-        deltaEl.textContent = `▲ +$${Math.abs(diff).toFixed(Math.abs(diff) < 0.01 ? 4 : 2)} (+${Math.abs(pct).toFixed(2)}%)`;
-        flashPrice("up");
-      } else if (diff < 0) {
-        unchangedFetchCount = 0;
-        marketStatus = "open";
-        deltaEl.classList.add("down");
-        deltaEl.setAttribute("dir", "ltr");
-        deltaEl.textContent = `▼ -$${Math.abs(diff).toFixed(Math.abs(diff) < 0.01 ? 4 : 2)} (-${Math.abs(pct).toFixed(2)}%)`;
-        flashPrice("down");
-      } else {
-        unchangedFetchCount += 1;
-        marketStatus = unchangedFetchCount >= MARKET_CLOSED_UNCHANGED_FETCHES ? "closed" : "checking";
-        deltaEl.classList.add("neutral");
-        deltaEl.setAttribute("dir", "rtl");
-        deltaEl.textContent = "بدون تغییر · No change";
-      }
-    }
-
-    previousGoldPrice = price;
-    lastGoldPrice = price;
-    lastGoldFetchedAt = fetchedAt;
-
-    recordRealTick(price, fetchedAt);
-    renderMarketHeader();
-    checkPriceAlert(price, fetchedAt);
-
-    // Auto-close open trade on TP1 / SL hit
-    if (openTrade) {
-      if (openTrade.side === "BUY") {
-        if (price >= openTrade.tp1) closePaperTrade(price, "TP1", fetchedAt);
-        else if (price <= openTrade.sl) closePaperTrade(price, "SL", fetchedAt);
-      } else {
-        if (price <= openTrade.tp1) closePaperTrade(price, "TP1", fetchedAt);
-        else if (price >= openTrade.sl) closePaperTrade(price, "SL", fetchedAt);
-      }
-    }
-
-    const sig = evaluateSignal(price);
-    recordSignalAndUpdateOutcomes(sig, price, fetchedAt);
-
-    if (
-      autopilotEnabled &&
-      !emergencyStopped &&
-      !openTrade &&
-      marketStatus === "open" &&
-      sig.action !== "WAIT" &&
-      sig.candleKey !== lastSignalKey
-    ) {
-      openPaperTradeFromSignal(sig, fetchedAt);
-    }
-
-    renderSignalTab(sig);
-    renderMainChart();
-    renderAutopilotAndStats();
-  }
-
-  function handleGoldError() {
-    previousGoldPrice = null;
-    lastGoldPrice = null;
-    unchangedFetchCount = 0;
-    marketStatus = "unknown";
-    $("gold-price").textContent = "";
-    $("gold-change").textContent = "";
-    $("gold-loading").hidden = true;
-    $("gold-price-wrap").hidden = true;
-    $("gold-meta").hidden = true;
-    $("gold-error-wrap").hidden = false;
-    renderMarketHeader();
-    renderSignalTab(evaluateSignal(NaN));
-    renderAutopilotAndStats();
-  }
-
-  async function fetchGold() {
-    if (isFetchingGold) return;
-    isFetchingGold = true;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), GOLD_TIMEOUT_MS);
-    try {
-      const res = await fetch(GOLD_API_URL, { cache: "no-store", signal: ctrl.signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      const price = typeof data?.price === "number" ? data.price : Number.NaN;
-      if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid price");
-      handleGoldSuccess(price, new Date());
-    } catch {
-      handleGoldError();
-    } finally {
-      clearTimeout(timer);
-      isFetchingGold = false;
-    }
-  }
-
-  function startGoldPolling() {
-    if (goldPollTimer) clearInterval(goldPollTimer);
-    fetchGold();
-    goldPollTimer = setInterval(fetchGold, GOLD_POLL_MS);
-  }
-
-  // Live Dubai Clock
+  // Clock
   function renderClock() {
     const now = new Date();
-    $("clock-time").textContent = formatDubaiTime(now, true);
+    const timeStr = formatDubaiTime(now, true);
+    if ($("clock-time")) $("clock-time").textContent = timeStr;
+    if ($("home-dxb-clock")) $("home-dxb-clock").textContent = `DXB ${timeStr}`;
+    if ($("drawer-dubai-clock")) $("drawer-dubai-clock").textContent = `DXB ${timeStr}`;
     const dk = fmtIsoDay.format(now);
     if (dk !== lastDateKey) {
       lastDateKey = dk;
-      $("date-en").textContent = fmtDateEn.format(now);
-      $("date-fa").textContent = formatDubaiDateFa(now);
+      if ($("date-en")) $("date-en").textContent = fmtDateEn.format(now);
+      if ($("date-fa")) $("date-fa").textContent = formatDubaiDateFa(now);
     }
   }
-
   function startClock() {
     if (tickTimer) clearTimeout(tickTimer);
     renderClock();
     tickTimer = setTimeout(startClock, 1000 - (Date.now() % 1000));
   }
 
-  // Navigation
+  // Splash Screen (2.5s animated 3D glass H, tap to skip, first open per session only)
+  function initSplash() {
+    const splash = $("splash-screen");
+    if (!splash) return;
+    let seen = false;
+    try { seen = sessionStorage.getItem("herang_splash_seen") === "1"; } catch {}
+    if (seen) {
+      splash.hidden = true;
+      return;
+    }
+
+    let closed = false;
+    const closeSplash = () => {
+      if (closed) return;
+      closed = true;
+      try { sessionStorage.setItem("herang_splash_seen", "1"); } catch {}
+      splash.classList.add("fade-out");
+      setTimeout(() => { splash.hidden = true; }, 560);
+    };
+
+    splash.addEventListener("click", closeSplash);
+    setTimeout(closeSplash, 2500);
+  }
+
+  // Drawer & AI Modal helpers
+  function openDrawer() {
+    $("drawer-backdrop").hidden = false;
+    $("nav-drawer").hidden = false;
+  }
+  function closeDrawer() {
+    $("drawer-backdrop").hidden = true;
+    $("nav-drawer").hidden = true;
+  }
+  function openAIModal() {
+    const st = marketState[activeMarket];
+    const sig = evaluateSignal(activeMarket, st?.lastPrice ?? NaN);
+    $("ai-mkt").textContent = activeMarket;
+    $("ai-price").textContent = Number.isFinite(st?.lastPrice) ? fmtCoinPrice(st.lastPrice) : "--";
+    $("ai-status").textContent = isCrypto(activeMarket) ? "۲۴/۷ باز" : st?.status === "closed" ? "بسته" : st?.status === "open" ? "باز" : "بررسی";
+    $("ai-signal").textContent = sig.action === "BUY" ? "خرید BUY (3/3)" : sig.action === "SELL" ? "فروش SELL (3/3)" : `صبر کن WAIT (${sig.conditionsMet}/3)`;
+    $("ai-reason").textContent = sig.reasonFa;
+    $("ai-modal-backdrop").hidden = false;
+    $("ai-modal").hidden = false;
+  }
+  function closeAIModal() {
+    $("ai-modal-backdrop").hidden = true;
+    $("ai-modal").hidden = true;
+  }
+
+  // Navigation (5 bottom tabs + Profile sub-navigation)
+  function switchProfileSub(sub) {
+    document.querySelectorAll(".subnav-pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.sub === sub);
+    });
+    document.querySelectorAll(".sub-panel").forEach((p) => {
+      p.hidden = p.id !== `sub-${sub}`;
+    });
+    if (sub === "autopilot" || sub === "journal") renderAutopilotAndStats();
+    if (sub === "risk") { renderAlertUI(); renderAlertHistory(); }
+  }
+
   function switchTab(tab) {
     activeTab = tab;
-    document.querySelectorAll(".nav-btn").forEach((b) => {
+    document.querySelectorAll(".nav-btn-5").forEach((b) => {
       const active = b.dataset.tab === tab;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", String(active));
     });
-    document.querySelectorAll(".tab-panel").forEach((p) => {
-      p.hidden = p.id !== `tab-${tab}`;
-    });
+    document.querySelectorAll(".tab-panel").forEach((p) => { p.hidden = p.id !== `tab-${tab}`; });
+    const bar = $("market-selector-bar");
+    if (bar) bar.hidden = !(tab === "market" || tab === "signals" || tab === "profile");
+
+    if (tab === "home") updateHomeSnapshot();
     if (tab === "market") renderMainChart();
-    if (tab === "autopilot" || tab === "journal") renderAutopilotAndStats();
+    if (tab === "top50") {
+      if (top50Coins.length === 0) refreshTop50();
+      else renderTop50List();
+    }
+    if (tab === "profile") renderAutopilotAndStats();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function switchMode(mode) {
-    activeMode = mode;
+    if (mode === "connect") {
+      switchTab("profile");
+      switchProfileSub("connect");
+      return;
+    }
     document.querySelectorAll(".mode-tab").forEach((b) => {
       const active = b.dataset.mode === mode;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", String(active));
     });
-    document.querySelectorAll(".mode-panel").forEach((p) => {
-      p.hidden = p.id !== `mode-${mode}`;
-    });
+    document.querySelectorAll(".mode-panel").forEach((p) => { p.hidden = p.id !== `mode-${mode}`; });
     if (mode === "paper") renderAutopilotAndStats();
   }
 
-  // Wire Event Listeners
   function bindEvents() {
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    document.querySelectorAll(".nav-btn-5").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.querySelectorAll(".subnav-pill").forEach((b) => b.addEventListener("click", () => switchProfileSub(b.dataset.sub)));
+    document.querySelectorAll(".mode-tab").forEach((b) => b.addEventListener("click", () => switchMode(b.dataset.mode)));
+    $("goto-connect-btn").addEventListener("click", () => { switchTab("profile"); switchProfileSub("connect"); });
+
+    // Topbar controls
+    $("menu-open-btn").addEventListener("click", openDrawer);
+    $("drawer-close-btn").addEventListener("click", closeDrawer);
+    $("drawer-backdrop").addEventListener("click", closeDrawer);
+    $("brand-home-btn").addEventListener("click", () => switchTab("home"));
+    $("charge-btn").addEventListener("click", () => {
+      switchTab("profile");
+      switchProfileSub("autopilot");
+      showGlobalBanner("gold", "موجودی مجازی (فاز ۱) / Virtual Paper Balance", `Current paper balance: ${fmtUSD2.format(paperBalance)} · No real deposits in Phase 1.`);
+    });
+    $("bell-btn").addEventListener("click", () => {
+      switchTab("profile");
+      switchProfileSub("risk");
     });
 
-    document.querySelectorAll(".mode-tab").forEach((btn) => {
-      btn.addEventListener("click", () => switchMode(btn.dataset.mode));
+    // Drawer links
+    document.querySelectorAll("[data-goto-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => { closeDrawer(); switchTab(btn.dataset.gotoTab); });
+    });
+    document.querySelectorAll("[data-goto-profile]").forEach((btn) => {
+      btn.addEventListener("click", () => { closeDrawer(); switchTab("profile"); switchProfileSub(btn.dataset.gotoProfile); });
     });
 
-    document.querySelectorAll(".tf-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        settings.timeframe = btn.dataset.tf;
+    // Home quick actions & showcase
+    $("qa-trade").addEventListener("click", () => { switchTab("profile"); switchProfileSub("autopilot"); });
+    $("qa-ai").addEventListener("click", openAIModal);
+    $("qa-gold").addEventListener("click", () => { selectMarket(GOLD_SYMBOL); switchTab("signals"); });
+    $("qa-top50").addEventListener("click", () => switchTab("top50"));
+    $("home-cta-signals").addEventListener("click", () => switchTab("signals"));
+    $("home-card-live").addEventListener("click", () => switchTab("market"));
+    $("home-card-paper").addEventListener("click", () => { switchTab("profile"); switchProfileSub("autopilot"); });
+
+    // Floating AI Robot Button & Modal
+    $("floating-ai-btn").addEventListener("click", openAIModal);
+    $("ai-modal-close").addEventListener("click", closeAIModal);
+    $("ai-modal-backdrop").addEventListener("click", closeAIModal);
+    $("ai-scan-btn").addEventListener("click", () => { closeAIModal(); switchTab("top50"); runTop50Scanner(); });
+    $("ai-open-signals-btn").addEventListener("click", () => { closeAIModal(); switchTab("signals"); });
+
+    document.querySelectorAll(".mkt-pill").forEach((b) => {
+      b.addEventListener("click", () => { if (b.dataset.market) selectMarket(b.dataset.market); });
+    });
+
+    document.querySelectorAll(".tf-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        settings.timeframe = b.dataset.tf;
         persistSettings();
         syncSettingsUI();
+        if (isCrypto(activeMarket)) loadCryptoMarketHistory(activeMarket);
         renderMainChart();
-        renderSignalTab(evaluateSignal(lastGoldPrice ?? NaN));
+        renderSignalTab(evaluateSignal(activeMarket, marketState[activeMarket]?.lastPrice ?? NaN));
       });
     });
 
-    $("global-banner-dismiss").addEventListener("click", () => {
-      $("global-banner").hidden = true;
-    });
+    $("global-banner-dismiss").addEventListener("click", () => { $("global-banner").hidden = true; });
 
-    // Log & Copy Dubai timestamp
+    // Top 50 search / sort / scan
+    $("top50-search").addEventListener("input", (e) => { top50Search = e.target.value; renderTop50List(); });
+    $("sort-volume-btn").addEventListener("click", () => {
+      top50Sort = "volume";
+      $("sort-volume-btn").classList.add("active");
+      $("sort-confidence-btn").classList.remove("active");
+      renderTop50List();
+    });
+    $("sort-confidence-btn").addEventListener("click", () => {
+      top50Sort = "confidence";
+      $("sort-confidence-btn").classList.add("active");
+      $("sort-volume-btn").classList.remove("active");
+      renderTop50List();
+    });
+    $("scan-top50-btn").addEventListener("click", runTop50Scanner);
+    $("scanner-close-btn").addEventListener("click", () => { $("scanner-box").hidden = true; });
+
+    // Journal scope toggle
+    $("scope-all-btn").addEventListener("click", () => { journalScope = "ALL"; renderAutopilotAndStats(); });
+    $("scope-market-btn").addEventListener("click", () => { journalScope = "MARKET"; renderAutopilotAndStats(); });
+
+    // Log & Copy time
     $("capture-btn").addEventListener("click", async () => {
       const now = new Date();
       const str = `${fmtIsoDay.format(now)} ${formatDubaiTime(now, true)} (GST, UTC+4)`;
@@ -1846,7 +2458,6 @@
       $("record-count").textContent = String(next.count);
       $("record-value").textContent = next.value;
       $("last-record").hidden = false;
-
       let copied = false;
       if (navigator.clipboard && window.isSecureContext) {
         try { await navigator.clipboard.writeText(`هرنگ · ${str}`); copied = true; } catch {}
@@ -1861,44 +2472,46 @@
     // Autopilot toggle & Emergency Stop
     $("autopilot-toggle").addEventListener("click", () => {
       ensureAudio();
-      autopilotEnabled = !autopilotEnabled;
-      if (autopilotEnabled) {
+      const cur = Boolean(apEnabledByMarket[activeMarket]);
+      apEnabledByMarket[activeMarket] = !cur;
+      if (apEnabledByMarket[activeMarket]) {
         emergencyStopped = false;
-        const todayKey = fmtIsoDay.format(new Date());
-        if (dailyLossHaltedDay === todayKey) {
-          autopilotEnabled = false;
+        if (dailyLossHaltedDay === fmtIsoDay.format(new Date())) {
+          apEnabledByMarket[activeMarket] = false;
           showGlobalBanner("red", "سقف ضرر روزانه فعال است / Daily Limit Active", "تا فردا یا ریست حساب مجازی امکان فعال‌سازی نیست.");
         }
       }
-      try { localStorage.setItem(KEYS.AP_ENABLED, autopilotEnabled ? "1" : "0"); } catch {}
+      saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
       renderAutopilotAndStats();
     });
 
     $("emergency-stop-btn").addEventListener("click", () => {
-      autopilotEnabled = false;
+      apEnabledByMarket = {};
       emergencyStopped = true;
-      try { localStorage.setItem(KEYS.AP_ENABLED, "0"); } catch {}
-      if (openTrade) {
-        closePaperTrade(Number.isFinite(lastGoldPrice) ? lastGoldPrice : openTrade.entry, "Emergency Stop", new Date());
+      saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
+      for (const sym of Object.keys(openTradesByMarket)) {
+        const p = marketState[sym]?.lastPrice;
+        closePaperTrade(sym, Number.isFinite(p) ? p : openTradesByMarket[sym].entry, "Emergency Stop", new Date());
       }
       playBeeps(5);
-      showGlobalBanner("red", "توقف فوری فعال شد / Emergency Stop", "اتوپایلوت خاموش و ایمن متوقف شد.");
-      logAlertEvent("risk", "توقف فوری / Emergency Stop", "Autopilot disabled");
+      showGlobalBanner("red", "توقف فوری فعال شد / Emergency Stop", "تمام اتوپایلوت‌ها خاموش شدند.");
+      logAlertEvent("risk", "توقف فوری / Emergency Stop", "All autopilots stopped");
       renderAutopilotAndStats();
     });
 
-    // Risk calculator
+    // Risk calc
     ["calc-balance", "calc-risk", "calc-entry", "calc-sl"].forEach((id) => {
       $(id).addEventListener("input", updateRiskCalcUI);
       $(id).addEventListener("change", updateRiskCalcUI);
     });
     $("calc-fill-live-btn").addEventListener("click", () => {
-      if (Number.isFinite(lastGoldPrice)) {
+      const p = marketState[activeMarket]?.lastPrice;
+      if (Number.isFinite(p)) {
         $("calc-balance").value = paperBalance.toFixed(2);
         $("calc-risk").value = String(settings.riskPct);
-        $("calc-entry").value = lastGoldPrice.toFixed(2);
-        const dist = computeStopDistance(lastGoldPrice, settings.timeframe);
-        $("calc-sl").value = (lastGoldPrice - dist).toFixed(2);
+        $("calc-entry").value = p.toFixed(priceDecimals(p));
+        const dist = computeStopDistance(activeMarket, p, settings.timeframe);
+        $("calc-sl").value = (p - dist).toFixed(priceDecimals(p));
         updateRiskCalcUI();
       }
     });
@@ -1925,18 +2538,13 @@
       }
       ensureAudio();
       err.hidden = true;
-      currentAlert = { target: Math.round(val * 100) / 100, direction: alertDirection, createdAt: new Date().toISOString(), triggered: false, triggeredAt: null, triggeredPrice: null };
+      currentAlert = { symbol: activeMarket, target: val, direction: alertDirection, createdAt: new Date().toISOString(), triggered: false, triggeredAt: null, triggeredPrice: null };
       saveJSON(KEYS.ALERT, currentAlert);
       $("alert-target-input").value = "";
       renderAlertUI();
     });
 
-    $("delete-alert-btn").addEventListener("click", () => {
-      currentAlert = null;
-      saveJSON(KEYS.ALERT, null);
-      renderAlertUI();
-    });
-
+    $("delete-alert-btn").addEventListener("click", () => { currentAlert = null; saveJSON(KEYS.ALERT, null); renderAlertUI(); });
     $("test-sound-btn").addEventListener("click", () => {
       const ok = playBeeps(5, true);
       const fb = $("sound-feedback");
@@ -1944,111 +2552,71 @@
       fb.hidden = false;
       setTimeout(() => { fb.hidden = true; }, 2600);
     });
+    $("toggle-signal-alert").addEventListener("change", (e) => { settings.signalAlerts = e.target.checked; persistSettings(); });
+    $("toggle-trade-alert").addEventListener("change", (e) => { settings.tradeAlerts = e.target.checked; persistSettings(); });
+    $("clear-alert-history-btn").addEventListener("click", () => { alertHistory = []; saveJSON(KEYS.ALERT_HISTORY, []); renderAlertHistory(); updateHomeSnapshot(); });
 
-    $("toggle-signal-alert").addEventListener("change", (e) => {
-      settings.signalAlerts = e.target.checked;
-      persistSettings();
-    });
-    $("toggle-trade-alert").addEventListener("change", (e) => {
-      settings.tradeAlerts = e.target.checked;
-      persistSettings();
-    });
-    $("clear-alert-history-btn").addEventListener("click", () => {
-      alertHistory = [];
-      saveJSON(KEYS.ALERT_HISTORY, []);
-      renderAlertHistory();
-    });
-
-    // Journal Export
     $("export-journal-btn").addEventListener("click", exportJournalCSV);
 
     // Settings
-    $("setting-risk").addEventListener("change", (e) => {
-      settings.riskPct = parseFloat(e.target.value);
-      persistSettings();
-      renderAutopilotAndStats();
-    });
-    $("setting-daily-loss").addEventListener("change", (e) => {
-      settings.maxDailyLossPct = parseFloat(e.target.value);
-      persistSettings();
-      renderAutopilotAndStats();
-    });
+    $("setting-risk").addEventListener("change", (e) => { settings.riskPct = parseFloat(e.target.value); persistSettings(); renderAutopilotAndStats(); });
+    $("setting-daily-loss").addEventListener("change", (e) => { settings.maxDailyLossPct = parseFloat(e.target.value); persistSettings(); renderAutopilotAndStats(); });
     $("setting-timeframe").addEventListener("change", (e) => {
       settings.timeframe = e.target.value;
-      persistSettings();
-      syncSettingsUI();
-      renderMainChart();
-      renderSignalTab(evaluateSignal(lastGoldPrice ?? NaN));
+      persistSettings(); syncSettingsUI();
+      if (isCrypto(activeMarket)) loadCryptoMarketHistory(activeMarket);
+      renderMainChart(); renderSignalTab(evaluateSignal(activeMarket, marketState[activeMarket]?.lastPrice ?? NaN));
     });
-    $("setting-lang").addEventListener("change", (e) => {
-      settings.lang = e.target.value;
-      persistSettings();
-      applyLanguage();
-    });
+    $("setting-lang").addEventListener("change", (e) => { settings.lang = e.target.value; persistSettings(); applyLanguage(); });
     $("setting-clock").addEventListener("change", (e) => {
       settings.clock24 = e.target.value === "24";
-      persistSettings();
-      renderClock();
-      if (lastGoldFetchedAt) $("gold-updated-time").textContent = formatDubaiTime(lastGoldFetchedAt);
-      renderMainChart();
-      renderAlertUI();
-      renderAlertHistory();
-      renderAutopilotAndStats();
+      persistSettings(); renderClock(); renderPriceHero(); renderMainChart(); renderAlertUI(); renderAlertHistory(); renderAutopilotAndStats();
     });
-    $("setting-sound").addEventListener("change", (e) => {
-      settings.soundEnabled = e.target.checked;
-      persistSettings();
-    });
+    $("setting-sound").addEventListener("change", (e) => { settings.soundEnabled = e.target.checked; persistSettings(); });
 
-    // Safe two-tap reset paper account
     $("reset-paper-btn").addEventListener("click", () => {
       const btn = $("reset-paper-btn");
       if (!resetArmed) {
         resetArmed = true;
         btn.textContent = "تأیید ریست؟ / Tap again to confirm";
         if (resetTimer) clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => {
-          resetArmed = false;
-          btn.textContent = "ریست حساب مجازی / Reset Paper Account";
-        }, 4000);
+        resetTimer = setTimeout(() => { resetArmed = false; btn.textContent = "ریست حساب مجازی / Reset Paper Account"; }, 4000);
         return;
       }
       if (resetTimer) clearTimeout(resetTimer);
       resetArmed = false;
       btn.textContent = "ریست حساب مجازی / Reset Paper Account";
       paperBalance = PAPER_INITIAL_BALANCE;
-      openTrade = null;
-      journal = [];
-      signalHistory = [];
-      lastSignalKey = null;
+      apEnabledByMarket = {};
+      openTradesByMarket = {};
+      journalsByMarket = {};
+      signalsByMarket = {};
+      lastSigKeyByMarket = {};
       emergencyStopped = false;
       dailyLossHaltedDay = null;
-      autopilotEnabled = false;
       saveJSON(KEYS.BALANCE, paperBalance);
-      saveJSON(KEYS.OPEN_TRADE, null);
-      saveJSON(KEYS.JOURNAL, []);
-      saveJSON(KEYS.SIGNALS, []);
-      saveJSON(KEYS.LAST_SIG_CANDLE, null);
-      try { localStorage.setItem(KEYS.AP_ENABLED, "0"); } catch {}
-      renderSignalTab(evaluateSignal(lastGoldPrice ?? NaN));
+      saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
+      saveJSON(KEYS.OPEN_TRADES_MAP, openTradesByMarket);
+      saveJSON(KEYS.JOURNALS_MAP, journalsByMarket);
+      saveJSON(KEYS.SIGNALS_MAP, signalsByMarket);
+      saveJSON(KEYS.LAST_SIG_MAP, lastSigKeyByMarket);
+      renderSignalTab(evaluateSignal(activeMarket, marketState[activeMarket]?.lastPrice ?? NaN));
       renderAutopilotAndStats();
-      showGlobalBanner("gold", "حساب مجازی ریست شد / Paper Account Reset", "Balance reset to $360.00 · Real mode remains locked.");
+      updateHomeSnapshot();
+      showGlobalBanner("gold", "حساب مجازی ریست شد / Paper Reset", "Balance reset to $360.00 · Real mode remains locked.");
     });
 
     window.addEventListener("resize", () => {
       if (activeTab === "market") renderMainChart();
-      if (activeTab === "autopilot" || activeTab === "journal") renderAutopilotAndStats();
+      if (activeTab === "profile") renderAutopilotAndStats();
     });
-
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) {
-        startClock();
-        startGoldPolling();
-      }
+      if (!document.hidden) { startClock(); pollActiveMarket(); }
     });
   }
 
   // Boot
+  initSplash();
   initState();
   syncSettingsUI();
   bindEvents();
@@ -2060,12 +2628,21 @@
     $("last-record").hidden = false;
   }
 
+  renderMarketSelector();
+  renderMarketHeader();
+  renderPriceHero();
   renderAlertUI();
   renderAlertHistory();
-  renderMarketHeader();
-  renderSignalTab(evaluateSignal(NaN));
+  renderSignalTab(evaluateSignal(activeMarket, NaN));
   renderMainChart();
   renderAutopilotAndStats();
+  switchTab("home");
   startClock();
-  startGoldPolling();
+
+  if (isCrypto(activeMarket)) loadCryptoMarketHistory(activeMarket);
+  pollActiveMarket();
+  pricePollTimer = setInterval(pollActiveMarket, PRICE_POLL_MS);
+
+  refreshTop50();
+  top50Timer = setInterval(refreshTop50, TOP50_REFRESH_MS);
 })();

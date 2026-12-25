@@ -1,11 +1,11 @@
 {
-  "name": "Herang Trading — هرنگ",
-  "short_name": "هرنگ",
-  "description": "Real-time XAU/USD trading terminal, signal engine, paper autopilot, risk manager, and trade journal.",
+  "name": "Herang Trade — هرنگ ترید",
+  "short_name": "هرنگ ترید",
+  "description": "Real-time XAU/USD Gold & Top 50 Crypto terminal with 3D glass splash screen, EMA/RSI signal engine, scanner, paper autopilot, risk manager, and trade journal.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0c0d10",
-  "theme_color": "#d4af37",
+  "background_color": "#050814",
+  "theme_color": "#3b82f6",
   "icons": [
     {
       "src": "./icon.svg",

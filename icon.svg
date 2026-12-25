@@ -1,8 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="هرنگ">
-  <rect width="180" height="180" rx="42" fill="#0c0d10"/>
-  <rect x="6" y="6" width="168" height="168" rx="36" fill="none" stroke="#d4af37" stroke-opacity="0.35" stroke-width="2"/>
-  <circle cx="90" cy="90" r="52" fill="none" stroke="#d4af37" stroke-width="5"/>
-  <line x1="90" y1="90" x2="90" y2="56" stroke="#f5f0e1" stroke-width="6" stroke-linecap="round"/>
-  <line x1="90" y1="90" x2="116" y2="104" stroke="#d4af37" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="90" cy="90" r="6" fill="#d4af37"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Herang Trade">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c1836"/>
+      <stop offset="100%" stop-color="#04070f"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#d4af37"/>
+    </linearGradient>
+  </defs>
+  <rect width="180" height="180" rx="40" fill="url(#bg)"/>
+  <rect x="6" y="6" width="168" height="168" rx="35" fill="none" stroke="url(#rim)" stroke-width="3" stroke-opacity="0.7"/>
+  <path d="M44 38 H70 V78 H110 V38 H136 V142 H110 V102 H70 V142 H44 Z" fill="rgba(59,130,246,0.22)" stroke="url(#rim)" stroke-width="3.5" stroke-linejoin="round"/>
+  <line x1="90" y1="58" x2="90" y2="122" stroke="#f7df85" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="82" y="75" width="16" height="30" rx="3.5" fill="#22c55e" stroke="#f7df85" stroke-width="1.2"/>
 </svg>
