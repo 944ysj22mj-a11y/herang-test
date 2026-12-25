@@ -14,8 +14,8 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Vazirmatn:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=12" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Vazirmatn:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=13" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -400,10 +400,11 @@
                 <span id="top50-source" dir="ltr">Bybit Public</span> · <span id="top50-updated" dir="ltr">--:--:--</span> · 60s
               </span>
             </div>
-            <button type="button" class="btn btn-blue btn-xs" id="scan-top50-btn">
-              <span data-fa>اسکن ۵۰ ارز</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Scan 50</span>
-            </button>
           </div>
+
+          <button type="button" class="btn btn-blue btn-full scan-cta-btn" id="scan-top50-btn">
+            <span data-fa>اسکن ۵۰ ارز</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Scan 50</span>
+          </button>
 
           <div class="search-wrap">
             <input
@@ -416,12 +417,8 @@
           </div>
 
           <div class="sort-bar" role="group" aria-label="Sort Top 50 Crypto">
-            <button type="button" class="sort-btn active" id="sort-volume-btn" data-sort="volume">
-              <span data-fa>حجم ۲۴h</span><span class="bi-sep" data-bi> / </span><span data-en>Volume</span>
-            </button>
-            <button type="button" class="sort-btn" id="sort-confidence-btn" data-sort="confidence">
-              <span data-fa>مرتب‌سازی بر اساس اعتماد</span><span class="bi-sep" data-bi> / </span><span data-en>Confidence</span>
-            </button>
+            <button type="button" class="sort-btn active" id="sort-volume-btn" data-sort="volume">حجم 24h</button>
+            <button type="button" class="sort-btn" id="sort-confidence-btn" data-sort="confidence">اعتماد</button>
           </div>
 
           <div class="scanner-box" id="scanner-box" hidden>
