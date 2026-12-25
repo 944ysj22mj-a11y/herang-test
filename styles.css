@@ -16,6 +16,8 @@
   --ok: hsl(156 44% 28%);
   --danger: hsl(4 66% 42%);
   --gold: hsl(37 64% 34%);
+  --ema9: #2563eb;
+  --ema21: #ea580c;
   --focus: hsl(18 70% 42%);
   --shadow-btn: 0 10px 26px -10px hsl(220 22% 10% / 0.32), 0 2px 6px hsl(220 22% 10% / 0.08);
   --shadow-surface: 0 1px 0 hsl(0 0% 100% / 0.8) inset, 0 14px 38px -26px hsl(30 20% 20% / 0.22);
@@ -40,6 +42,8 @@
     --ok: hsl(152 46% 62%);
     --danger: hsl(6 72% 68%);
     --gold: hsl(40 66% 64%);
+    --ema9: #60a5fa;
+    --ema21: #fb923c;
     --focus: hsl(34 68% 65%);
     --shadow-btn: 0 12px 28px -10px hsl(0 0% 0% / 0.55), 0 2px 6px hsl(0 0% 0% / 0.3);
     --shadow-surface: 0 1px 0 hsl(0 0% 100% / 0.05) inset, 0 18px 40px -24px hsl(0 0% 0% / 0.55);
@@ -456,6 +460,154 @@ body {
 
 .market-badge.checking {
   color: var(--ink-soft);
+}
+
+/* Gold candlestick chart */
+.chart-section {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 1.15rem 1rem 1rem;
+  box-shadow: var(--shadow-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.25rem;
+}
+
+.chart-title {
+  font-family: "Vazirmatn", "Plus Jakarta Sans", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.chart-tf-pill {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.25rem;
+  flex-wrap: wrap;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.legend-item[hidden] {
+  display: none;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.legend-swatch.ema9 {
+  background-color: var(--ema9);
+}
+
+.legend-swatch.ema21 {
+  background-color: var(--ema21);
+}
+
+.legend-swatch.tp {
+  background-color: var(--ok);
+}
+
+.legend-swatch.sl {
+  background-color: var(--danger);
+  margin-inline-start: 0.35rem;
+}
+
+.chart-count-badge {
+  margin-inline-start: auto;
+  font-size: 0.68rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.chart-frame {
+  position: relative;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background-color: var(--bg);
+  overflow: hidden;
+  min-height: 228px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chart-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.chart-empty[hidden],
+.gold-chart-canvas[hidden] {
+  display: none;
+}
+
+.chart-empty-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.chart-empty-count {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.chart-empty-sub {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.gold-chart-canvas {
+  display: block;
+  width: 100%;
+  height: 240px;
 }
 
 /* Triggered alert banner */

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -98,6 +98,40 @@
       <div class="gold-meta" id="gold-meta" hidden>
         <span class="gold-meta-label">آخرین به‌روزرسانی · Updated</span>
         <span class="gold-updated-time" id="gold-updated-time" dir="ltr">--:--:--</span>
+      </div>
+    </section>
+
+    <section class="chart-section" id="chart-section" aria-label="Gold Candlestick Chart">
+      <div class="chart-header">
+        <h2 class="chart-title">
+          <span lang="fa">نمودار طلا</span>
+          <span class="gold-divider" aria-hidden="true">/</span>
+          <span lang="en" dir="ltr">Gold Chart</span>
+        </h2>
+        <span class="chart-tf-pill" dir="ltr">1m · XAU/USD</span>
+      </div>
+
+      <div class="chart-legend" aria-label="Chart Legend">
+        <span class="legend-item" dir="ltr">
+          <span class="legend-swatch ema9" aria-hidden="true"></span>EMA 9
+        </span>
+        <span class="legend-item" dir="ltr">
+          <span class="legend-swatch ema21" aria-hidden="true"></span>EMA 21
+        </span>
+        <span class="legend-item" id="legend-trade" hidden dir="ltr">
+          <span class="legend-swatch tp" aria-hidden="true"></span>TP
+          <span class="legend-swatch sl" aria-hidden="true"></span>SL
+        </span>
+        <span class="chart-count-badge" id="chart-count-badge" dir="ltr">0</span>
+      </div>
+
+      <div class="chart-frame" id="chart-frame">
+        <div class="chart-empty" id="chart-empty">
+          <p class="chart-empty-title">در حال جمع‌آوری کندل واقعی / Collecting real candles</p>
+          <p class="chart-empty-count" id="chart-empty-count">0 / 5 کندل واقعی</p>
+          <p class="chart-empty-sub">داده واقعی هر ۱۰ ثانیه · هیچ کندل جعلی نمایش داده نمی‌شود</p>
+        </div>
+        <canvas class="gold-chart-canvas" id="gold-chart-canvas" hidden></canvas>
       </div>
     </section>
 
@@ -316,6 +350,6 @@
     </footer>
   </main>
 
-  <script src="./app.js?v=4" defer></script>
+  <script src="./app.js?v=5" defer></script>
 </body>
 </html>

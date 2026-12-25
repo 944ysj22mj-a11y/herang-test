@@ -20,6 +20,8 @@
   const PAPER_RISK_PCT = 0.005; // 0.5% risk per trade
   const PAPER_TP_RATIO = 1.5; // 1.5x Stop Loss distance
   const MAX_CANDLES = 120;
+  const MIN_CHART_CANDLES = 5;
+  const MAX_VISIBLE_CANDLES = 40;
   const MAX_JOURNAL_ENTRIES = 100;
 
   const hoursEl = document.getElementById("clock-hours");
@@ -86,6 +88,13 @@
   const journalResetBtn = document.getElementById("journal-reset-btn");
   const journalEmptyEl = document.getElementById("journal-empty");
   const journalListEl = document.getElementById("journal-list");
+
+  const chartFrameEl = document.getElementById("chart-frame");
+  const chartEmptyEl = document.getElementById("chart-empty");
+  const chartEmptyCountEl = document.getElementById("chart-empty-count");
+  const chartCanvasEl = document.getElementById("gold-chart-canvas");
+  const chartCountBadgeEl = document.getElementById("chart-count-badge");
+  const legendTradeEl = document.getElementById("legend-trade");
 
   let use24Hour = true;
   let lastDateKey = "";
@@ -845,6 +854,11 @@
     const sl = side === "BUY" ? price - slDist : price + slDist;
     const tp = side === "BUY" ? price + tpDist : price - tpDist;
 
+    const currentCandle = candles[candles.length - 1];
+    const entryCandleTime = currentCandle
+      ? currentCandle.t
+      : Math.floor(fetchedAt.getTime() / 60000) * 60000;
+
     openTrade = {
       id: Date.now(),
       side,
@@ -854,9 +868,9 @@
       units,
       riskAmount,
       openedAt: fetchedAt.toISOString(),
+      entryCandleTime,
     };
 
-    const currentCandle = candles[candles.length - 1];
     if (currentCandle) {
       lastSignalCandleTime = currentCandle.t;
       safeStorageSetJSON(STORAGE_KEY_AP_LAST_SIGNAL, lastSignalCandleTime);
@@ -978,6 +992,387 @@
     }
   }
 
+  function formatDubaiMinuteLabel(ms) {
+    const parts = getParts(new Date(ms), use24Hour);
+    const period = !use24Hour && parts.dayPeriod ? ` ${parts.dayPeriod.toUpperCase()}` : "";
+    return `${parts.hour}:${parts.minute}${period}`;
+  }
+
+  function formatAxisPrice(val) {
+    return val.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+    }
+    ctx.closePath();
+  }
+
+  function renderGoldChart() {
+    if (!chartCanvasEl || !chartEmptyEl || !chartFrameEl) return;
+
+    const total = candles.length;
+    if (chartCountBadgeEl) {
+      chartCountBadgeEl.textContent = total < MIN_CHART_CANDLES ? `${total} / ${MIN_CHART_CANDLES}` : `${total}m`;
+    }
+    if (legendTradeEl) {
+      legendTradeEl.hidden = !openTrade;
+    }
+
+    // Strict guard: never draw fake/demo candles when < 5 real candles collected
+    if (total < MIN_CHART_CANDLES) {
+      chartEmptyEl.hidden = false;
+      chartCanvasEl.hidden = true;
+      if (chartEmptyCountEl) {
+        chartEmptyCountEl.textContent = `${total} / ${MIN_CHART_CANDLES} کندل واقعی`;
+      }
+      return;
+    }
+
+    chartEmptyEl.hidden = true;
+    chartCanvasEl.hidden = false;
+
+    const cssWidth = Math.max(240, Math.floor(chartFrameEl.clientWidth || 320));
+    const cssHeight = 240;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+    if (chartCanvasEl.width !== Math.floor(cssWidth * dpr) || chartCanvasEl.height !== Math.floor(cssHeight * dpr)) {
+      chartCanvasEl.width = Math.floor(cssWidth * dpr);
+      chartCanvasEl.height = Math.floor(cssHeight * dpr);
+    }
+
+    const ctx = chartCanvasEl.getContext("2d");
+    if (!ctx) return;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+    const styles = getComputedStyle(document.documentElement);
+    const isDarkTheme =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const colBadgeInk = isDarkTheme ? "#111419" : "#ffffff";
+    const colBg = styles.getPropertyValue("--bg").trim() || "#f7f4ee";
+    const colInk = styles.getPropertyValue("--ink").trim() || "#191d24";
+    const colSoft = styles.getPropertyValue("--ink-soft").trim() || "#7a7f89";
+    const colLine = styles.getPropertyValue("--line").trim() || "#ded8cd";
+    const colOk = styles.getPropertyValue("--ok").trim() || "#28664e";
+    const colDanger = styles.getPropertyValue("--danger").trim() || "#b23324";
+    const colEma9 = styles.getPropertyValue("--ema9").trim() || "#2563eb";
+    const colEma21 = styles.getPropertyValue("--ema21").trim() || "#ea580c";
+
+    ctx.fillStyle = colBg;
+    ctx.fillRect(0, 0, cssWidth, cssHeight);
+
+    const pad = { top: 18, right: 70, bottom: 26, left: 6 };
+    const plotW = Math.max(100, cssWidth - pad.left - pad.right);
+    const plotH = Math.max(100, cssHeight - pad.top - pad.bottom);
+
+    const allCloses = candles.map((c) => c.c);
+    const ema9All = computeEMASeries(allCloses, 9);
+    const ema21All = computeEMASeries(allCloses, 21);
+
+    const startIdx = Math.max(0, total - MAX_VISIBLE_CANDLES);
+    const visible = candles.slice(startIdx);
+    const visEma9 = ema9All.slice(startIdx);
+    const visEma21 = ema21All.slice(startIdx);
+
+    // Auto-scale Y axis across candles, visible EMAs, and open trade levels
+    let rawMin = Infinity;
+    let rawMax = -Infinity;
+    for (let i = 0; i < visible.length; i += 1) {
+      const c = visible[i];
+      if (c.l < rawMin) rawMin = c.l;
+      if (c.h > rawMax) rawMax = c.h;
+      if (visEma9[i] !== null) {
+        if (visEma9[i] < rawMin) rawMin = visEma9[i];
+        if (visEma9[i] > rawMax) rawMax = visEma9[i];
+      }
+      if (visEma21[i] !== null) {
+        if (visEma21[i] < rawMin) rawMin = visEma21[i];
+        if (visEma21[i] > rawMax) rawMax = visEma21[i];
+      }
+    }
+
+    if (openTrade) {
+      rawMin = Math.min(rawMin, openTrade.entry, openTrade.sl, openTrade.tp);
+      rawMax = Math.max(rawMax, openTrade.entry, openTrade.sl, openTrade.tp);
+    }
+
+    if (!Number.isFinite(rawMin) || !Number.isFinite(rawMax)) return;
+
+    let span = rawMax - rawMin;
+    if (span < 0.02) {
+      // Flat frozen market: keep line centered with readable ±$1.00 axis
+      rawMin -= 1;
+      rawMax += 1;
+      span = rawMax - rawMin;
+    } else {
+      const margin = span * 0.12;
+      rawMin -= margin;
+      rawMax += margin;
+      span = rawMax - rawMin;
+    }
+
+    const priceToY = (p) => pad.top + ((rawMax - p) / span) * plotH;
+    const n = visible.length;
+    const slotW = plotW / n;
+    const bodyW = Math.max(4, Math.min(18, slotW * 0.64));
+    const idxToX = (i) => pad.left + slotW * i + slotW * 0.5;
+
+    // 1. Horizontal grid lines & right-side price axis labels
+    const gridSteps = 4;
+    ctx.font = '500 10px "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+
+    for (let g = 0; g <= gridSteps; g += 1) {
+      const priceVal = rawMax - (span * g) / gridSteps;
+      const y = priceToY(priceVal);
+
+      ctx.strokeStyle = colLine;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, y);
+      ctx.lineTo(pad.left + plotW, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = colSoft;
+      ctx.fillText(formatAxisPrice(priceVal), pad.left + plotW + 5, y);
+    }
+
+    // Subtle divider between plot and right axis
+    ctx.strokeStyle = colLine;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.left + plotW, pad.top);
+    ctx.lineTo(pad.left + plotW, pad.top + plotH);
+    ctx.stroke();
+
+    // 2. Open paper trade horizontal lines (Entry, green TP, red SL)
+    if (openTrade) {
+      const drawTradeLine = (priceVal, color, dash, tagText) => {
+        const y = priceToY(priceVal);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Compact right-axis tag
+        const tagW = 60;
+        const tagH = 14;
+        const tagX = pad.left + plotW + 3;
+        const tagY = Math.max(2, Math.min(cssHeight - pad.bottom - tagH, y - tagH / 2));
+        ctx.fillStyle = color;
+        drawRoundedRect(ctx, tagX, tagY, tagW, tagH, 3);
+        ctx.fill();
+
+        ctx.fillStyle = colBadgeInk;
+        ctx.font = '700 8.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`${tagText} ${priceVal.toFixed(0)}`, tagX + tagW / 2, tagY + tagH / 2 + 0.5);
+      };
+
+      drawTradeLine(openTrade.tp, colOk, [5, 3], "TP");
+      drawTradeLine(openTrade.sl, colDanger, [5, 3], "SL");
+      drawTradeLine(openTrade.entry, colInk, [2, 3], "ENT");
+    }
+
+    // 3. Candlesticks (real collected 1-minute candles)
+    for (let i = 0; i < n; i += 1) {
+      const c = visible[i];
+      const x = idxToX(i);
+      const isUp = c.c >= c.o;
+      const color = isUp ? colOk : colDanger;
+
+      const yHigh = priceToY(c.h);
+      const yLow = priceToY(c.l);
+      const yOpen = priceToY(c.o);
+      const yClose = priceToY(c.c);
+
+      // Wick
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, yHigh);
+      ctx.lineTo(x, yLow);
+      ctx.stroke();
+
+      // Body
+      const bodyTop = Math.min(yOpen, yClose);
+      const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+      ctx.fillStyle = color;
+      drawRoundedRect(ctx, x - bodyW / 2, bodyTop, bodyW, bodyH, 1.5);
+      ctx.fill();
+    }
+
+    // 4. EMA lines (EMA 9 in blue, EMA 21 in orange)
+    const drawEmaLine = (series, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < series.length; i += 1) {
+        const val = series[i];
+        if (val === null) continue;
+        const x = idxToX(i);
+        const y = priceToY(val);
+        if (!started) {
+          ctx.moveTo(x, y);
+          started = true;
+        } else {
+          ctx.lineTo(x, y);
+        }
+      }
+      if (started) ctx.stroke();
+    };
+
+    drawEmaLine(visEma9, colEma9);
+    drawEmaLine(visEma21, colEma21);
+
+    // 5. BUY / SELL marker at entry candle when a trade is open
+    if (openTrade) {
+      const targetBucket =
+        typeof openTrade.entryCandleTime === "number"
+          ? openTrade.entryCandleTime
+          : Math.floor(Date.parse(openTrade.openedAt || "") / 60000) * 60000;
+
+      let entryIdx = -1;
+      for (let i = 0; i < visible.length; i += 1) {
+        if (visible[i].t === targetBucket) {
+          entryIdx = i;
+          break;
+        }
+      }
+      if (entryIdx === -1 && visible.length > 0 && Number.isFinite(targetBucket) && targetBucket >= visible[0].t) {
+        entryIdx = visible.length - 1;
+      }
+
+      if (entryIdx >= 0) {
+        const c = visible[entryIdx];
+        const mx = idxToX(entryIdx);
+        const isBuy = openTrade.side === "BUY";
+        const markerColor = isBuy ? colOk : colDanger;
+        const triSize = 5.5;
+
+        ctx.fillStyle = markerColor;
+        ctx.beginPath();
+        let labelY;
+        if (isBuy) {
+          const baseY = Math.min(pad.top + plotH - 12, priceToY(c.l) + 6);
+          ctx.moveTo(mx, baseY);
+          ctx.lineTo(mx - triSize, baseY + triSize + 2);
+          ctx.lineTo(mx + triSize, baseY + triSize + 2);
+          labelY = baseY + triSize + 10;
+        } else {
+          const baseY = Math.max(pad.top + 12, priceToY(c.h) - 6);
+          ctx.moveTo(mx, baseY);
+          ctx.lineTo(mx - triSize, baseY - triSize - 2);
+          ctx.lineTo(mx + triSize, baseY - triSize - 2);
+          labelY = baseY - triSize - 10;
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        const markerText = isBuy ? "BUY خرید" : "SELL فروش";
+        ctx.font = '700 9px "Vazirmatn", "IBM Plex Mono", sans-serif';
+        const textW = ctx.measureText(markerText).width + 8;
+        const clampedX = Math.max(pad.left + textW / 2, Math.min(pad.left + plotW - textW / 2, mx));
+        const pillY = Math.max(pad.top + 2, Math.min(pad.top + plotH - 14, labelY - 7));
+
+        ctx.fillStyle = markerColor;
+        drawRoundedRect(ctx, clampedX - textW / 2, pillY, textW, 14, 4);
+        ctx.fill();
+
+        ctx.fillStyle = colBadgeInk;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(markerText, clampedX, pillY + 7.5);
+      }
+    }
+
+    // 6. Last price horizontal reference line + right-side label pill
+    const lastCandle = visible[n - 1];
+    const lastPrice = lastCandle.c;
+    const lastY = priceToY(lastPrice);
+    const lastIsUp = lastCandle.c >= lastCandle.o;
+    const lastColor = lastIsUp ? colOk : colDanger;
+
+    ctx.strokeStyle = lastColor;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 2]);
+    ctx.beginPath();
+    ctx.moveTo(pad.left, lastY);
+    ctx.lineTo(pad.left + plotW, lastY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const pillW = 62;
+    const pillH = 18;
+    const pillX = pad.left + plotW + 2;
+    const pillY = Math.max(2, Math.min(cssHeight - pad.bottom - pillH, lastY - pillH / 2));
+
+    ctx.fillStyle = lastColor;
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 4);
+    ctx.fill();
+
+    ctx.fillStyle = colBadgeInk;
+    ctx.font = '700 9.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(formatAxisPrice(lastPrice), pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+
+    // 7. Bottom Dubai time labels
+    ctx.fillStyle = colSoft;
+    ctx.font = '500 9.5px "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
+    ctx.textBaseline = "top";
+    const maxLabels = Math.min(n, Math.max(2, Math.floor(plotW / 68)));
+    const labelYPos = pad.top + plotH + 7;
+
+    for (let li = 0; li < maxLabels; li += 1) {
+      const idx = maxLabels === 1 ? 0 : Math.round((li * (n - 1)) / (maxLabels - 1));
+      const x = idxToX(idx);
+      const label = formatDubaiMinuteLabel(visible[idx].t);
+
+      if (li === 0) ctx.textAlign = "left";
+      else if (li === maxLabels - 1) ctx.textAlign = "right";
+      else ctx.textAlign = "center";
+
+      const drawX =
+        li === 0
+          ? pad.left
+          : li === maxLabels - 1
+            ? pad.left + plotW
+            : x;
+
+      ctx.fillText(label, drawX, labelYPos);
+    }
+  }
+
   function renderAutopilotUI(ind, currentPrice, signal) {
     autopilotToggleBtn.setAttribute("aria-checked", String(autopilotEnabled));
     autopilotToggleLabelEl.textContent = autopilotEnabled ? "ON" : "OFF";
@@ -1005,6 +1400,7 @@
 
     renderOpenTradeUI(currentPrice);
     renderJournalUI();
+    renderGoldChart();
   }
 
   function evaluateAutopilotSignal(ind) {
@@ -1275,10 +1671,22 @@
     updateGoldUpdatedTime();
     renderAlertUI();
     renderJournalUI();
+    renderGoldChart();
     if (currentAlert && currentAlert.triggered && !alertBannerEl.hidden) {
       showAlertBanner(currentAlert);
     }
   });
+
+  window.addEventListener("resize", () => {
+    renderGoldChart();
+  });
+
+  if (typeof window.matchMedia === "function") {
+    const darkMq = window.matchMedia("(prefers-color-scheme: dark)");
+    if (typeof darkMq.addEventListener === "function") {
+      darkMq.addEventListener("change", () => renderGoldChart());
+    }
+  }
 
   captureBtn.addEventListener("click", async () => {
     const now = new Date();
