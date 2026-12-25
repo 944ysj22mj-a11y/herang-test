@@ -2823,3 +2823,145 @@ select:focus-visible {
     margin: 0 auto;
   }
 }
+
+/* ==================== V9 BUG FIXES: HIDDEN, RTL, DOTS, CTA, SOURCE ==================== */
+[hidden] {
+  display: none !important;
+}
+
+.splash-screen[hidden] {
+  display: none !important;
+}
+
+/* Home View Signals clean stacked button */
+.cta-stack-btn {
+  flex-direction: column;
+  gap: 0.12rem;
+  padding: 0.58rem 0.75rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.cta-sub-en {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  opacity: 0.88;
+}
+
+/* Chart source row */
+.chart-source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.2rem;
+  font-size: 0.68rem;
+}
+
+.chart-source-label {
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+/* Top 50 trend dot matching trend text color */
+.coin-trend-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.trend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #727786;
+}
+
+.trend-dot.up {
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.65);
+}
+
+.trend-dot.down {
+  background: var(--red);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.65);
+}
+
+.trend-dot.neutral {
+  background: #727786;
+}
+
+.conf-bar.on-neutral {
+  background: #727786 !important;
+}
+
+/* Real Connection RTL overlap fix — each item on clean separate line */
+.backend-status-box {
+  gap: 0.6rem;
+}
+
+.backend-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.18rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.backend-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.backend-lbl {
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.backend-val {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.74rem;
+  word-break: break-word;
+  direction: ltr;
+  text-align: left;
+  align-self: flex-start;
+}
+
+.fa-steps {
+  list-style: none;
+  padding-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.fa-steps li {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg-elevated);
+  padding: 0.72rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  text-align: right;
+}
+
+.step-head {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  line-height: 1.45;
+}
+
+.step-body {
+  font-size: 0.75rem;
+  line-height: 1.75;
+  color: var(--ink-muted);
+  word-wrap: break-word;
+}

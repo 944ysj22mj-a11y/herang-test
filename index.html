@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=8" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -237,8 +237,9 @@
               <span class="mini-live-pill">XAU <strong id="home-xau-val">--</strong></span>
               <span class="mini-live-pill">BTC <strong id="home-btc-val">--</strong></span>
             </div>
-            <button type="button" class="btn btn-blue btn-full" id="home-cta-signals">
-              <span>مشاهده سیگنال‌ها</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">View Signals</span>
+            <button type="button" class="btn btn-blue btn-full cta-stack-btn" id="home-cta-signals">
+              <span>مشاهده سیگنال‌ها</span>
+              <span class="cta-sub-en" data-en dir="ltr">View Signals</span>
             </button>
           </div>
 
@@ -319,7 +320,7 @@
 
           <div class="price-meta" id="gold-meta" hidden>
             <span class="meta-item">
-              <span data-fa>منبع:</span><span class="bi-sep" data-bi> </span><strong id="price-source-name" dir="ltr">gold-api.com</strong>
+              <span data-fa>منبع:</span><span class="bi-sep" data-bi> </span><strong id="price-source-name" dir="ltr">XAUT Bybit</strong>
             </span>
             <span class="meta-item" dir="ltr">
               <span id="gold-updated-time">--:--:--</span> DXB · 5s
@@ -345,11 +346,15 @@
             </div>
           </div>
 
+          <div class="chart-source-row">
+            <span class="chart-source-label" id="chart-source-label">منبع نمودار: XAUT Bybit</span>
+            <span class="legend-count" id="chart-count-badge">در حال محاسبه</span>
+          </div>
+
           <div class="chart-legend" dir="ltr">
             <span class="legend-chip"><i class="swatch ema9"></i>EMA 9</span>
             <span class="legend-chip"><i class="swatch ema21"></i>EMA 21</span>
             <span class="legend-chip" id="legend-trade" hidden><i class="swatch tp"></i>TP <i class="swatch sl"></i>SL</span>
-            <span class="legend-count" id="chart-count-badge">0 / 5</span>
           </div>
 
           <div class="chart-frame" id="chart-frame">
@@ -599,16 +604,34 @@
               <p class="secure-notice-desc">هیچ فیلد واردکردن کلید API در این اپلیکیشن وجود ندارد. کلیدها و Secret هرگز در مرورگر، localStorage یا GitHub ذخیره نمی‌شوند.</p>
             </div>
             <div class="backend-status-box">
-              <div class="backend-row"><span>وضعیت سرور امن</span><strong class="amber" dir="ltr">NOT CONNECTED</strong></div>
-              <div class="backend-row"><span>ذخیره کلید در مرورگر</span><strong class="green" dir="ltr">DISABLED (SAFE)</strong></div>
-              <div class="backend-row"><span>متغیرهای سرور</span><strong class="mono-xs" dir="ltr">BYBIT_API_KEY / SECRET</strong></div>
+              <div class="backend-row">
+                <span class="backend-lbl">وضعیت سرور امن</span>
+                <strong class="amber backend-val" dir="ltr">NOT CONNECTED</strong>
+              </div>
+              <div class="backend-row">
+                <span class="backend-lbl">ذخیره کلید در مرورگر</span>
+                <strong class="green backend-val" dir="ltr">DISABLED (SAFE)</strong>
+              </div>
+              <div class="backend-row">
+                <span class="backend-lbl">متغیرهای موردنیاز سرور</span>
+                <strong class="mono-xs backend-val" dir="ltr">BYBIT_API_KEY / SECRET</strong>
+              </div>
             </div>
             <div class="steps-box">
               <h3 class="steps-title">راهنمای اتصال واقعی (گام‌به‌گام):</h3>
               <ol class="fa-steps" dir="rtl">
-                <li><strong>مرحله ۱ — ساخت کلید Bybit:</strong> وارد <em>API Management</em> شوید. فقط دسترسی <strong>Trade (معامله)</strong> را فعال کنید، <strong>Withdraw (برداشت) را خاموش (OFF)</strong> بگذارید و <strong>IP Restriction (محدودیت IP) را روشن (ON)</strong> کنید.</li>
-                <li><strong>مرحله ۲ — محل کلیدها:</strong> کلیدها <strong>فقط داخل سرور امن Backend</strong> (فایل <code>.env</code>) ذخیره می‌شوند — هرگز داخل اپ، مرورگر یا GitHub قرار نمی‌گیرند.</li>
-                <li><strong>مرحله ۳ — تست قبل از واقعی:</strong> ابتدا روی <strong>Testnet</strong> تست کنید؛ حالت <strong>Real</strong> فقط پس از ثبت <strong>۳۰ معامله بسته‌شده واقعی مجازی (Paper)</strong> مجاز خواهد بود.</li>
+                <li>
+                  <div class="step-head">مرحله ۱ — ساخت کلید API در Bybit</div>
+                  <div class="step-body">وارد بخش API Management در حساب Bybit شوید. فقط دسترسی <strong>Trade (معامله)</strong> را فعال کنید، گزینه <strong>Withdraw (برداشت) را خاموش</strong> بگذارید و <strong>IP Restriction (محدودیت IP) را روشن</strong> نمایید.</div>
+                </li>
+                <li>
+                  <div class="step-head">مرحله ۲ — محل نگهداری کلیدها</div>
+                  <div class="step-body">کلیدها فقط داخل <strong>سرور امن Backend</strong> (فایل محیطی سرور) ذخیره می‌شوند. هرگز کلید API یا Secret را در این اپلیکیشن، مرورگر یا GitHub قرار ندهید.</div>
+                </li>
+                <li>
+                  <div class="step-head">مرحله ۳ — تست قبل از پول واقعی</div>
+                  <div class="step-body">ابتدا تمام استراتژی‌ها را روی <strong>Testnet</strong> بررسی کنید. فعال‌سازی حالت <strong>Real</strong> فقط پس از ثبت حداقل <strong>۳۰ معامله بسته‌شده واقعی در حساب مجازی (Paper)</strong> مجاز است.</div>
+                </li>
               </ol>
             </div>
           </div>
@@ -770,6 +793,6 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=8" defer></script>
+  <script src="./app.js?v=9" defer></script>
 </body>
 </html>

@@ -94,7 +94,7 @@
     ALERT: "herang_price_alert",
     ALERT_HISTORY: "herang_alert_history",
     ACTIVE_MARKET: "herang_active_market_v1",
-    CANDLES_GOLD: "herang_candles_tf_v1",
+    CANDLES_GOLD: "herang_xaut_candles_v2",
     LEGACY_CANDLES: "herang_ap_candles",
     AP_ENABLED_MAP: "herang_ap_enabled_map_v1",
     LEGACY_AP_ENABLED: "herang_ap_enabled",
@@ -108,8 +108,29 @@
     LAST_SIG_MAP: "herang_last_sig_map_v1",
     SETTINGS: "herang_settings_v1",
     FAVS: "herang_fav_coins_v1",
-    TREND_CACHE: "herang_top50_trend_cache_v1",
+    TREND_CACHE: "herang_top50_trend_cache_v2",
   };
+
+  const EXCLUDED_TOP50_BASES = new Set([
+    "USDT", "USDC", "RLUSD", "USD1", "USDE", "DAI", "XAUT", "PAXG",
+    "FDUSD", "TUSD", "BUSD", "USDP", "EUR", "AEUR", "U", "RWUSD", "PYUSD", "USDY",
+  ]);
+  const MIN_SCAN_VOLUME_USD = 5_000_000;
+  const MIN_EMA_SPREAD_PCT = 0.15;
+  const MAX_SCAN_SIGNALS = 5;
+
+  function apiSymbolFor(market) {
+    return market === GOLD_SYMBOL ? "XAUTUSDT" : market;
+  }
+
+  function isExcludedToken(symbol, price, changePct) {
+    const base = baseOf(symbol);
+    if (EXCLUDED_TOP50_BASES.has(base)) return true;
+    if (Number.isFinite(changePct) && Number.isFinite(price)) {
+      if (Math.abs(changePct) < 0.1 && price >= 0.95 && price <= 1.05) return true;
+    }
+    return false;
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -267,7 +288,9 @@
         lastFetchedAt: null,
         unchanged: 0,
         status: symbol === GOLD_SYMBOL ? "unknown" : "open",
-        sourceLabel: symbol === GOLD_SYMBOL ? "gold-api.com" : cryptoProviderLabel,
+        sourceLabel: symbol === GOLD_SYMBOL
+          ? (cryptoProvider === "binance_vision" ? "XAUT Binance Vision" : "XAUT Bybit")
+          : cryptoProviderLabel,
       };
     }
     if (!Array.isArray(journalsByMarket[symbol])) journalsByMarket[symbol] = [];
@@ -322,13 +345,6 @@
             .filter((c) => c && Number.isFinite(c.t) && Number.isFinite(c.c))
             .slice(-MAX_CANDLES_PER_TF);
         }
-      }
-    } else {
-      const legacy = loadJSON(KEYS.LEGACY_CANDLES, []);
-      if (Array.isArray(legacy)) {
-        candlesByMarket[GOLD_SYMBOL]["1m"] = legacy
-          .filter((c) => c && Number.isFinite(c.t) && Number.isFinite(c.c))
-          .slice(-MAX_CANDLES_PER_TF);
       }
     }
 
@@ -558,7 +574,13 @@
       const data = await fetchJSONWithTimeout(`${BYBIT_BASE}/v5/market/tickers?category=spot`, 9000);
       if (data?.retCode !== 0 || !Array.isArray(data?.result?.list)) throw new Error("Bad Bybit tickers");
       const list = data.result.list
-        .filter((x) => typeof x.symbol === "string" && x.symbol.endsWith("USDT") && Number(x.turnover24h) > 0 && Number(x.lastPrice) > 0)
+        .filter((x) => {
+          if (typeof x.symbol !== "string" || !x.symbol.endsWith("USDT")) return false;
+          const p = Number(x.lastPrice);
+          const chg = Number(x.price24hPcnt) * 100;
+          const vol = Number(x.turnover24h);
+          return vol > 0 && p > 0 && !isExcludedToken(x.symbol, p, chg);
+        })
         .map((x) => ({
           symbol: x.symbol,
           price: Number(x.lastPrice),
@@ -577,7 +599,13 @@
       const data = await fetchJSONWithTimeout(`${BINANCE_VISION_BASE}/api/v3/ticker/24hr`, 9000);
       if (!Array.isArray(data)) throw new Error("Bad Binance 24hr tickers");
       const list = data
-        .filter((x) => typeof x.symbol === "string" && x.symbol.endsWith("USDT") && Number(x.quoteVolume) > 0 && Number(x.lastPrice) > 0)
+        .filter((x) => {
+          if (typeof x.symbol !== "string" || !x.symbol.endsWith("USDT")) return false;
+          const p = Number(x.lastPrice);
+          const chg = Number(x.priceChangePercent);
+          const vol = Number(x.quoteVolume);
+          return vol > 0 && p > 0 && !isExcludedToken(x.symbol, p, chg);
+        })
         .map((x) => ({
           symbol: x.symbol,
           price: Number(x.lastPrice),
@@ -683,19 +711,21 @@
     if (ema9 > ema21) trend = "up";
     else if (ema9 < ema21) trend = "down";
 
+    const spreadPct = ema21 !== 0 ? (Math.abs(ema9 - ema21) / ema21) * 100 : 0;
     let confidence = 0;
     if (trend === "up") {
-      confidence += 1; // 1. EMA trend direction
-      if (rsi14 >= 50 && rsi14 <= 70) confidence += 1; // 2. RSI confirmation
+      if (spreadPct >= MIN_EMA_SPREAD_PCT) confidence += 1; // 1. Real EMA trend spread >= 0.15%
+      if (rsi14 >= 52 && rsi14 <= 68) confidence += 1; // 2. Strict RSI confirmation (52-68)
       if (lastPrice > ema21) confidence += 1; // 3. Price above EMA 21
     } else if (trend === "down") {
-      confidence += 1;
-      if (rsi14 >= 30 && rsi14 <= 50) confidence += 1;
+      if (spreadPct >= MIN_EMA_SPREAD_PCT) confidence += 1;
+      if (rsi14 >= 32 && rsi14 <= 48) confidence += 1; // 2. Strict RSI confirmation (32-48)
       if (lastPrice < ema21) confidence += 1;
     }
 
-    const spreadPct = ema21 !== 0 ? (Math.abs(ema9 - ema21) / ema21) * 100 : 0;
-    const signal = confidence === 3 ? (trend === "up" ? "BUY" : trend === "down" ? "SELL" : "WAIT") : "WAIT";
+    const signal = confidence === 3 && spreadPct >= MIN_EMA_SPREAD_PCT
+      ? (trend === "up" ? "BUY" : trend === "down" ? "SELL" : "WAIT")
+      : "WAIT";
 
     return {
       trend,
@@ -777,9 +807,9 @@
     } else if (!marketOpen) {
       reasonFa = "در حال بررسی باز بودن بازار و دریافت قیمت واقعی.";
     } else if (!trend15Ready) {
-      reasonFa = `در حال جمع‌آوری کندل واقعی 15m برای فیلتر روند (${ind15.count}/21).`;
+      reasonFa = "در حال دریافت کندل‌های واقعی 15m برای محاسبه فیلتر روند…";
     } else if (!entryReady) {
-      reasonFa = `در حال جمع‌آوری کندل واقعی ${settings.timeframe} برای تقاطع و RSI 14 (${indTf.count}/22).`;
+      reasonFa = `در حال دریافت کندل‌های واقعی ${settings.timeframe} برای محاسبه تقاطع EMA و RSI 14…`;
     } else if (ind15.trend === "none") {
       reasonFa = "روند 15m خنثی است (EMA9 برابر EMA21).";
     } else if (trend15Up && !crossedUp) {
@@ -938,9 +968,9 @@
 
     if (settings.tradeAlerts) {
       playBeeps(3);
-      showGlobalBanner(pnl >= 0 ? "green" : "red", `${symbol} بسته شد (${reason})`, `${formatSignedUSD(pnl)} · Balance ${fmtUSD2.format(paperBalance)}`);
+      showGlobalBanner(pnl >= 0 ? "green" : "red", `${symbol} بسته شد (${reason})`, `${fmtSignedUSD(pnl)} · Balance ${fmtUSD2.format(paperBalance)}`);
     }
-    logAlertEvent("trade", `${symbol} ${trade.side} بسته شد (${reason})`, `${formatSignedUSD(pnl)} | Exit ${fmtCoinPrice(exitPrice)}`);
+    logAlertEvent("trade", `${symbol} ${trade.side} بسته شد (${reason})`, `${fmtSignedUSD(pnl)} | Exit ${fmtCoinPrice(exitPrice)}`);
 
     const totalStats = computeStatsForList(getAllClosedTrades());
     const dailyLimitDollars = Math.round(paperBalance * (settings.maxDailyLossPct / 100) * 100) / 100;
@@ -954,8 +984,8 @@
     dailyLossHaltedDay = todayKey;
     saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
     playBeeps(5);
-    showGlobalBanner("red", "سقف ضرر روزانه پر شد / Daily Loss Limit Hit", `Today ${formatSignedUSD(todayPnl)} ≤ -${fmtUSD2.format(limitDollars)}`);
-    logAlertEvent("risk", "سقف ضرر روزانه / Daily Loss Limit", `Today ${formatSignedUSD(todayPnl)}`);
+    showGlobalBanner("red", "سقف ضرر روزانه پر شد / Daily Loss Limit Hit", `Today ${fmtSignedUSD(todayPnl)} ≤ -${fmtUSD2.format(limitDollars)}`);
+    logAlertEvent("risk", "سقف ضرر روزانه / Daily Loss Limit", `Today ${fmtSignedUSD(todayPnl)}`);
   }
 
   function recordSignalAndUpdate(symbol, sig, price, fetchedAt) {
@@ -1042,17 +1072,26 @@
     const ind = getTfIndicators(activeMarket, tf);
     const openTrade = openTradesByMarket[activeMarket] || null;
 
-    $("chart-count-badge").textContent = total < MIN_CHART_CANDLES ? `${total} / ${MIN_CHART_CANDLES} (${tf})` : `${total} (${tf})`;
+    const st = marketState[activeMarket];
+    const srcEl = $("chart-source-label");
+    if (srcEl) {
+      const defaultSrc = activeMarket === GOLD_SYMBOL
+        ? (cryptoProvider === "binance_vision" ? "XAUT Binance Vision" : "XAUT Bybit")
+        : cryptoProviderLabel;
+      srcEl.textContent = `منبع نمودار: ${st?.sourceLabel || defaultSrc}`;
+    }
+
+    $("chart-count-badge").textContent = total < MIN_CHART_CANDLES ? "در حال محاسبه" : `${total} کندل (${tf})`;
     $("legend-trade").hidden = !openTrade;
 
     if (total < MIN_CHART_CANDLES) {
       empty.hidden = false;
       canvas.hidden = true;
-      $("chart-empty-count").textContent = `${total} / ${MIN_CHART_CANDLES} (${activeMarket} · ${tf})`;
+      $("chart-empty-count").textContent = `در حال دریافت کندل‌های واقعی (${activeMarket} · ${tf})`;
       if (rsiCanvas && rsiWait) {
         rsiCanvas.hidden = true;
         rsiWait.hidden = false;
-        rsiReadout.textContent = ind.rsi14 !== null ? ind.rsi14.toFixed(1) : `(${total}/15)`;
+        rsiReadout.textContent = ind.rsi14 !== null ? ind.rsi14.toFixed(1) : "در حال محاسبه";
       }
       return;
     }
@@ -1235,7 +1274,7 @@
       if (ind.rsi14 === null) {
         rsiCanvas.hidden = true;
         rsiWait.hidden = false;
-        rsiReadout.textContent = `(${total}/15)`;
+        rsiReadout.textContent = "در حال محاسبه";
       } else {
         rsiCanvas.hidden = false;
         rsiWait.hidden = true;
@@ -1440,7 +1479,7 @@
   function renderPriceHero() {
     ensureMarketBuckets(activeMarket);
     const st = marketState[activeMarket];
-    $("price-source-name").textContent = st.sourceLabel || (isCrypto(activeMarket) ? cryptoProviderLabel : "gold-api.com");
+    $("price-source-name").textContent = st.sourceLabel || (activeMarket === GOLD_SYMBOL ? (cryptoProvider === "binance_vision" ? "XAUT Binance Vision" : "XAUT Bybit") : cryptoProviderLabel);
     if (st.status === "error") {
       $("gold-loading").hidden = true;
       $("gold-price-wrap").hidden = true;
@@ -1485,11 +1524,11 @@
     $("sig-tp2").textContent = sig.tp2 !== null ? fmtCoinPrice(sig.tp2) : "--";
     $("sig-rr").textContent = sig.rr;
 
-    $("ind-15m-ema9").textContent = sig.ind15.ema9 !== null ? fmtCoinPrice(sig.ind15.ema9, false) : `${sig.ind15.count}/9`;
-    $("ind-15m-ema21").textContent = sig.ind15.ema21 !== null ? fmtCoinPrice(sig.ind15.ema21, false) : `${sig.ind15.count}/21`;
+    $("ind-15m-ema9").textContent = sig.ind15.ema9 !== null ? fmtCoinPrice(sig.ind15.ema9, false) : "در حال محاسبه";
+    $("ind-15m-ema21").textContent = sig.ind15.ema21 !== null ? fmtCoinPrice(sig.ind15.ema21, false) : "در حال محاسبه";
     $("ind-tf-ema-lbl").textContent = `${settings.timeframe} Trend`;
     $("ind-tf-trend").textContent = sig.indTf.trend === "up" ? "UP" : sig.indTf.trend === "down" ? "DOWN" : "NONE";
-    $("ind-tf-rsi").textContent = sig.indTf.rsi14 !== null ? sig.indTf.rsi14.toFixed(1) : `${sig.indTf.count}/15`;
+    $("ind-tf-rsi").textContent = sig.indTf.rsi14 !== null ? sig.indTf.rsi14.toFixed(1) : "در حال محاسبه";
 
     const list = signalsByMarket[activeMarket] || [];
     const closed = list.filter((s) => s.result === "win" || s.result === "loss");
@@ -1778,6 +1817,9 @@
       const tLine = document.createElement("div");
       tLine.className = "coin-trend-line";
       const cached = trendCache[c.symbol];
+      const tMain = document.createElement("div");
+      tMain.className = "coin-trend-main";
+      const tDot = document.createElement("span");
       const tText = document.createElement("span");
       const bars = document.createElement("div");
       bars.className = "conf-bars";
@@ -1787,6 +1829,7 @@
         const faTrend = cached.trend === "up" ? "روند صعودی" : cached.trend === "down" ? "روند نزولی" : "روند خنثی";
         const enTrend = cached.trend === "up" ? "Bullish" : cached.trend === "down" ? "Bearish" : "Neutral";
         const label = settings.lang === "en" ? enTrend : faTrend;
+        tDot.className = `trend-dot ${cls}`;
         tText.className = `coin-trend-text ${cls}`;
         tText.textContent = `${label} • اعتماد ${cached.confidence}/3 • RSI ${Math.round(cached.rsi14)}`;
         for (let i = 0; i < 3; i += 1) {
@@ -1795,6 +1838,7 @@
           bars.appendChild(b);
         }
       } else {
+        tDot.className = "trend-dot neutral";
         tText.className = "coin-trend-text neutral";
         tText.textContent = "در حال محاسبه / Calculating…";
         for (let i = 0; i < 3; i += 1) {
@@ -1803,7 +1847,8 @@
           bars.appendChild(b);
         }
       }
-      tLine.append(tText, bars);
+      tMain.append(tDot, tText);
+      tLine.append(tMain, bars);
 
       li.append(top, tLine);
       li.addEventListener("click", () => {
@@ -1882,12 +1927,13 @@
       await refreshTop50();
     }
 
-    const total = top50Coins.length;
+    const candidates = top50Coins.filter((c) => !isExcludedToken(c.symbol, c.price, c.changePct) && c.turnover >= MIN_SCAN_VOLUME_USD);
+    const total = candidates.length;
     const hits = [];
     const batchSize = 5;
 
     for (let i = 0; i < total; i += batchSize) {
-      const batch = top50Coins.slice(i, i + batchSize);
+      const batch = candidates.slice(i, i + batchSize);
       status.textContent = `در حال اسکن ۱۵ دقیقه‌ای (${Math.min(i + batchSize, total)}/${total})…`;
       await Promise.allSettled(
         batch.map(async (c) => {
@@ -1897,8 +1943,12 @@
             tc = computeTrendConfidenceFromCandles(candles);
             if (tc) trendCache[c.symbol] = tc;
           }
-          if (tc && tc.confidence === 3 && (tc.signal === "BUY" || tc.signal === "SELL")) {
-            hits.push({ coin: c, tc });
+          if (!tc || tc.confidence !== 3 || tc.spreadPct < MIN_EMA_SPREAD_PCT) return;
+          const rsiBuy = tc.signal === "BUY" && tc.rsi14 >= 52 && tc.rsi14 <= 68;
+          const rsiSell = tc.signal === "SELL" && tc.rsi14 >= 32 && tc.rsi14 <= 48;
+          if (rsiBuy || rsiSell) {
+            const score = tc.spreadPct * (1 + Math.log10(Math.max(1, c.turnover / MIN_SCAN_VOLUME_USD)));
+            hits.push({ coin: c, tc, score });
           }
         })
       );
@@ -1906,17 +1956,21 @@
     }
 
     saveJSON(KEYS.TREND_CACHE, trendCache);
-    hits.sort((a, b) => b.tc.spreadPct - a.tc.spreadPct);
+    hits.sort((a, b) => b.score - a.score);
+    const totalMatched = hits.length;
+    const topHits = hits.slice(0, MAX_SCAN_SIGNALS);
 
-    if (hits.length === 0) {
-      status.textContent = "الان سیگنالی نیست / No signal now (0 coins at 3/3)";
+    if (topHits.length === 0) {
+      status.textContent = "الان سیگنالی نیست / No signal now (فیلتر: حجم ≥ $5M · فاصله EMA ≥ 0.15% · RSI 52-68 / 32-48)";
       listEl.hidden = true;
     } else {
-      status.textContent = `${hits.length} سیگنال قوی (3/3) یافت شد / Real 3/3 signals found:`;
+      status.textContent = totalMatched > MAX_SCAN_SIGNALS
+        ? `قوی‌ترین ${MAX_SCAN_SIGNALS} سیگنال از ${totalMatched} ارز فیلترشده (3/3):`
+        : `${topHits.length} سیگنال قوی (3/3) یافت شد / Top ${topHits.length} signals:`;
       listEl.hidden = false;
       listEl.textContent = "";
       let foundNew = false;
-      for (const { coin, tc } of hits) {
+      for (const { coin, tc } of topHits) {
         const key = `${coin.symbol}:${tc.signal}`;
         if (!seenScannerSignals.has(key)) {
           seenScannerSignals.add(key);
@@ -1936,15 +1990,15 @@
         top.append(sym, pr);
         const desc = document.createElement("p");
         desc.className = "list-reason";
-        desc.textContent = `15m ${tc.trend === "up" ? "روند صعودی" : "روند نزولی"} • RSI ${tc.rsi14.toFixed(1)} • EMA spread ${tc.spreadPct.toFixed(2)}%`;
+        desc.textContent = `15m ${tc.trend === "up" ? "روند صعودی" : "روند نزولی"} • RSI ${tc.rsi14.toFixed(1)} • EMA spread ${tc.spreadPct.toFixed(2)}% • حجم ${fmtCompactVol(coin.turnover)}`;
         li.append(top, desc);
         li.addEventListener("click", () => { selectMarket(coin.symbol); switchTab("market"); });
         listEl.appendChild(li);
       }
       if (foundNew) {
         playBeeps(5);
-        showGlobalBanner("gold", `اسکن ۵۰ ارز: ${hits.length} سیگنال 3/3 یافت شد`, hits.slice(0, 3).map((h) => `${h.coin.symbol} ${h.tc.signal}`).join(" · "));
-        logAlertEvent("signal", `اسکن ۵۰ ارز: ${hits.length} سیگنال`, hits.slice(0, 4).map((h) => `${h.coin.symbol} ${h.tc.signal}`).join(", "));
+        showGlobalBanner("gold", `اسکن ۵۰ ارز: ${topHits.length} سیگنال قوی 3/3 یافت شد`, topHits.slice(0, 3).map((h) => `${h.coin.symbol} ${h.tc.signal}`).join(" · "));
+        logAlertEvent("signal", `اسکن ۵۰ ارز: ${topHits.length} سیگنال`, topHits.map((h) => `${h.coin.symbol} ${h.tc.signal}`).join(", "));
       }
     }
 
@@ -2013,7 +2067,8 @@
       st.unchanged = 0;
       updateLiveCryptoCandle(symbol, price, fetchedAt);
     } else {
-      recordTickForGold(price, fetchedAt);
+      updateLiveCryptoCandle(symbol, price, fetchedAt);
+      saveJSON(KEYS.CANDLES_GOLD, candlesByMarket[GOLD_SYMBOL]);
       if (prev === null) { st.unchanged = 1; st.status = "checking"; }
       else if (price === prev) { st.unchanged += 1; st.status = st.unchanged >= MARKET_CLOSED_UNCHANGED_FETCHES ? "closed" : "checking"; }
       else { st.unchanged = 0; st.status = "open"; }
@@ -2084,20 +2139,22 @@
     }
   }
 
+  function formatSourceLabelFor(symbol, rawSource) {
+    if (symbol === GOLD_SYMBOL) {
+      const clean = String(rawSource || "Bybit Public").replace(" Public", "");
+      return `XAUT ${clean}`;
+    }
+    return rawSource || cryptoProviderLabel;
+  }
+
   async function pollActiveMarket() {
     if (isFetchingPrice) return;
     isFetchingPrice = true;
     const sym = activeMarket;
+    const apiSym = apiSymbolFor(sym);
     try {
-      if (sym === GOLD_SYMBOL) {
-        const data = await fetchJSONWithTimeout(GOLD_API_URL);
-        const price = typeof data?.price === "number" ? data.price : Number.NaN;
-        if (!Number.isFinite(price) || price <= 0) throw new Error("Invalid gold price");
-        processPriceTick(GOLD_SYMBOL, price, "gold-api.com", new Date());
-      } else {
-        const { price, source } = await fetchCryptoTickerPrice(sym);
-        processPriceTick(sym, price, source, new Date());
-      }
+      const { price, source } = await fetchCryptoTickerPrice(apiSym);
+      processPriceTick(sym, price, formatSourceLabelFor(sym, source), new Date());
     } catch {
       ensureMarketBuckets(sym);
       marketState[sym].prevPrice = null;
@@ -2113,22 +2170,26 @@
     }
   }
 
-  async function loadCryptoMarketHistory(symbol) {
-    if (!isCrypto(symbol)) return;
+  async function loadMarketHistory(symbol) {
     ensureMarketBuckets(symbol);
+    const apiSym = apiSymbolFor(symbol);
     try {
       const [tfRes, m15Res] = await Promise.all([
-        fetchCryptoKlines(symbol, settings.timeframe, 100),
-        settings.timeframe === "15m" ? null : fetchCryptoKlines(symbol, "15m", 60),
+        fetchCryptoKlines(apiSym, settings.timeframe, 100),
+        settings.timeframe === "15m" ? null : fetchCryptoKlines(apiSym, "15m", 60),
       ]);
       candlesByMarket[symbol][settings.timeframe] = tfRes.candles.slice(-MAX_CANDLES_PER_TF);
       if (m15Res) candlesByMarket[symbol]["15m"] = m15Res.candles.slice(-MAX_CANDLES_PER_TF);
+      if (symbol === GOLD_SYMBOL) saveJSON(KEYS.CANDLES_GOLD, candlesByMarket[GOLD_SYMBOL]);
       const tc = computeTrendConfidenceFromCandles(candlesByMarket[symbol]["15m"]);
-      if (tc) { trendCache[symbol] = tc; saveJSON(KEYS.TREND_CACHE, trendCache); }
-      marketState[symbol].sourceLabel = tfRes.source;
+      if (tc && isCrypto(symbol)) { trendCache[symbol] = tc; saveJSON(KEYS.TREND_CACHE, trendCache); }
+      const srcLabel = formatSourceLabelFor(symbol, tfRes.source);
+      marketState[symbol].sourceLabel = srcLabel;
       const last = tfRes.candles[tfRes.candles.length - 1];
       if (last && symbol === activeMarket) {
-        processPriceTick(symbol, last.c, tfRes.source, new Date());
+        processPriceTick(symbol, last.c, srcLabel, new Date());
+      } else if (symbol === activeMarket) {
+        renderMainChart();
       }
     } catch {
       // pollActiveMarket handles error UI cleanly
@@ -2145,7 +2206,7 @@
     renderSignalTab(evaluateSignal(symbol, marketState[symbol].lastPrice ?? NaN));
     renderMainChart();
     renderAutopilotAndStats();
-    if (isCrypto(symbol)) loadCryptoMarketHistory(symbol);
+    loadMarketHistory(symbol);
     pollActiveMarket();
   }
 
@@ -2279,6 +2340,8 @@
       return;
     }
 
+    splash.hidden = false;
+    splash.classList.remove("fade-out");
     let closed = false;
     const closeSplash = () => {
       if (closed) return;
@@ -2419,7 +2482,7 @@
         settings.timeframe = b.dataset.tf;
         persistSettings();
         syncSettingsUI();
-        if (isCrypto(activeMarket)) loadCryptoMarketHistory(activeMarket);
+        loadMarketHistory(activeMarket);
         renderMainChart();
         renderSignalTab(evaluateSignal(activeMarket, marketState[activeMarket]?.lastPrice ?? NaN));
       });
@@ -2564,7 +2627,7 @@
     $("setting-timeframe").addEventListener("change", (e) => {
       settings.timeframe = e.target.value;
       persistSettings(); syncSettingsUI();
-      if (isCrypto(activeMarket)) loadCryptoMarketHistory(activeMarket);
+      loadMarketHistory(activeMarket);
       renderMainChart(); renderSignalTab(evaluateSignal(activeMarket, marketState[activeMarket]?.lastPrice ?? NaN));
     });
     $("setting-lang").addEventListener("change", (e) => { settings.lang = e.target.value; persistSettings(); applyLanguage(); });
@@ -2639,7 +2702,7 @@
   switchTab("home");
   startClock();
 
-  if (isCrypto(activeMarket)) loadCryptoMarketHistory(activeMarket);
+  loadMarketHistory(activeMarket);
   pollActiveMarket();
   pricePollTimer = setInterval(pollActiveMarket, PRICE_POLL_MS);
 
