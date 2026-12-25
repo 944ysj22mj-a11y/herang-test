@@ -1,11 +1,11 @@
 {
-  "name": "Herang Test — هرنگ",
+  "name": "Herang Trading — هرنگ",
   "short_name": "هرنگ",
-  "description": "Live Dubai time clock in Persian and English with one-tap timestamp logging.",
+  "description": "Real-time XAU/USD trading terminal, signal engine, paper autopilot, risk manager, and trade journal.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f7f4ee",
-  "theme_color": "#191c22",
+  "background_color": "#0c0d10",
+  "theme_color": "#d4af37",
   "icons": [
     {
       "src": "./icon.svg",
