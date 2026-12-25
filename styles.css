@@ -3852,3 +3852,171 @@ main,
   font-size: 12.5px !important;
   font-weight: 600 !important;
 }
+
+/* ==================== v14 FULL AUDIT FIXES ==================== */
+/* Market selector chips & profile tabs: horizontal scroll with clean fade edges, never awkwardly clipped */
+.market-selector-bar,
+.profile-subnav {
+  overflow-x: auto !important;
+  flex-wrap: nowrap !important;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-inline: 14px !important;
+  gap: 7px !important;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+}
+
+.market-selector-bar::-webkit-scrollbar,
+.profile-subnav::-webkit-scrollbar {
+  display: none;
+}
+
+.mkt-pill,
+.subnav-pill {
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+}
+
+.market-selector-bar .mkt-pill {
+  padding: 0.32rem 0.62rem !important;
+  font-size: 12.5px !important;
+}
+
+/* Real mini XAUT canvas on Home showcase card */
+.home-mini-chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-mini-canvas {
+  display: block;
+  width: 100%;
+  height: 76px;
+}
+
+.home-mini-loading {
+  font-size: 11px !important;
+  color: #c7d2fe !important;
+  text-align: center;
+  margin: 0;
+}
+
+.phone-screen-foot {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+}
+
+.phone-screen-foot .mini-tag {
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  padding: 0.2rem 0.45rem !important;
+  flex-shrink: 0 !important;
+}
+
+/* Signal conditions: crisp green check / red cross instead of orange dots */
+.cond-row.met .cond-dot {
+  background: #4ade80 !important;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.7) !important;
+}
+.cond-row.miss .cond-dot {
+  background: #f87171 !important;
+  box-shadow: 0 0 6px rgba(248, 113, 113, 0.65) !important;
+}
+.cond-row.met .cond-state {
+  color: #4ade80 !important;
+}
+.cond-row.miss .cond-state {
+  color: #f87171 !important;
+}
+
+/* Top 50 overbought / oversold / daily-conflict note */
+.coin-trend-note {
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+  color: #fbbf24 !important;
+  font-weight: 600 !important;
+  padding-inline-start: 24px;
+  margin: 2px 0 0 !important;
+}
+
+/* Compact Real Connection cards & collapsed accordion */
+.ex-actions-split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ex-bal-btn-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+}
+
+.btn-disabled-grey {
+  background: rgba(148, 163, 184, 0.16) !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  color: #94a3b8 !important;
+  cursor: not-allowed !important;
+}
+
+.ex-disabled-hint {
+  font-size: 11px;
+  color: #c7d2fe;
+  font-weight: 600;
+}
+
+.ex-guide-toggle {
+  min-height: 36px !important;
+  padding: 0.3rem 0.75rem !important;
+}
+
+.ex-accordion-body {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(199, 210, 254, 0.18);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #d8e0ff;
+}
+
+/* Smaller floating AI button + generous bottom padding on ALL pages so nothing is ever covered */
+.floating-ai-btn {
+  width: 48px !important;
+  height: 48px !important;
+  bottom: calc(74px + env(safe-area-inset-bottom)) !important;
+  left: 12px !important;
+  right: auto !important;
+}
+
+main,
+.tab-panel {
+  padding-bottom: calc(134px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Keep Autopilot Balance card cleanly clear of AI button */
+#sub-autopilot,
+#sub-connect,
+#sub-risk,
+#sub-journal,
+#sub-settings {
+  padding-bottom: 24px;
+}
+
+/* Hide topbar paper chip overflow cleanly */
+.charge-btn {
+  white-space: nowrap !important;
+  font-size: 12.5px !important;
+  padding: 0 0.65rem !important;
+}

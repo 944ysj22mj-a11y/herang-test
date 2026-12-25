@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Vazirmatn:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -129,7 +129,7 @@
         </button>
 
         <button type="button" class="charge-btn" id="charge-btn" aria-label="Paper Balance">
-          <span data-fa>شارژ +</span><span data-en-only dir="ltr">+ Fund</span>
+          <span id="topbar-paper-chip" dir="ltr">Paper $360</span>
         </button>
 
         <button type="button" class="icon-circle-btn bell-btn" id="bell-btn" aria-label="Alerts">
@@ -243,32 +243,20 @@
             </button>
           </div>
 
-          <div class="phone-preview" aria-hidden="true">
+          <div class="phone-preview" aria-label="Real XAUT 15m mini chart">
             <div class="phone-notch"></div>
             <div class="phone-screen">
               <div class="phone-screen-head" dir="ltr">
-                <span>XAU/USD</span>
-                <span class="green">LIVE</span>
+                <span>XAUT 15m</span>
+                <span class="green" id="home-mini-src">LIVE</span>
               </div>
-              <svg class="phone-chart-svg" viewBox="0 0 120 72" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <line x1="0" y1="18" x2="120" y2="18" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 2"/>
-                <line x1="0" y1="38" x2="120" y2="38" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 2"/>
-                <line x1="0" y1="58" x2="120" y2="58" stroke="rgba(148,163,184,0.16)" stroke-dasharray="2 2"/>
-                <!-- Decorative mini candlesticks representing the live chart view inside Herang -->
-                <line x1="12" y1="40" x2="12" y2="58" stroke="#ef4444" stroke-width="1.4"/><rect x="9" y="44" width="6" height="10" rx="1" fill="#ef4444"/>
-                <line x1="25" y1="34" x2="25" y2="54" stroke="#22c55e" stroke-width="1.4"/><rect x="22" y="38" width="6" height="12" rx="1" fill="#22c55e"/>
-                <line x1="38" y1="30" x2="38" y2="46" stroke="#22c55e" stroke-width="1.4"/><rect x="35" y="33" width="6" height="9" rx="1" fill="#22c55e"/>
-                <line x1="51" y1="26" x2="51" y2="44" stroke="#ef4444" stroke-width="1.4"/><rect x="48" y="30" width="6" height="10" rx="1" fill="#ef4444"/>
-                <line x1="64" y1="24" x2="64" y2="42" stroke="#22c55e" stroke-width="1.4"/><rect x="61" y="28" width="6" height="10" rx="1" fill="#22c55e"/>
-                <line x1="77" y1="16" x2="77" y2="36" stroke="#22c55e" stroke-width="1.4"/><rect x="74" y="20" width="6" height="12" rx="1" fill="#22c55e"/>
-                <line x1="90" y1="12" x2="90" y2="30" stroke="#ef4444" stroke-width="1.4"/><rect x="87" y="16" width="6" height="8" rx="1" fill="#ef4444"/>
-                <line x1="103" y1="8" x2="103" y2="26" stroke="#22c55e" stroke-width="1.4"/><rect x="100" y="12" width="6" height="11" rx="1" fill="#22c55e"/>
-                <path d="M6 52 Q 35 38, 64 30 T 112 14" stroke="#3b82f6" stroke-width="1.6" fill="none"/>
-                <path d="M6 58 Q 40 46, 68 38 T 112 24" stroke="#f97316" stroke-width="1.4" fill="none"/>
-              </svg>
+              <div class="home-mini-chart-wrap">
+                <canvas id="home-mini-canvas" class="home-mini-canvas"></canvas>
+                <p class="home-mini-loading" id="home-mini-loading">در حال دریافت کندل واقعی…</p>
+              </div>
               <div class="phone-screen-foot" dir="ltr">
-                <span class="mini-tag buy">EMA 9/21</span>
-                <span class="mini-tag gold">RSI 14</span>
+                <span class="mini-tag buy" id="home-mini-ema">EMA 9/21</span>
+                <span class="mini-tag gold" id="home-mini-rsi">RSI --</span>
               </div>
             </div>
           </div>
@@ -376,16 +364,6 @@
           </div>
         </div>
 
-        <div class="card compact-card">
-          <button type="button" class="btn btn-gold-outline btn-full" id="capture-btn">
-            <span data-fa>ثبت و کپی زمان دبی</span><span class="bi-sep" data-bi> / </span><span data-en dir="ltr">Log &amp; Copy Time</span>
-          </button>
-          <p class="inline-feedback" id="feedback-text" role="status" aria-live="polite" hidden></p>
-          <div class="last-record" id="last-record" hidden>
-            <span class="muted-xs"><span data-fa>آخرین ثبت</span><span class="bi-sep" data-bi> · </span><span dir="ltr">#<span id="record-count">0</span></span></span>
-            <span class="mono-xs" id="record-value" dir="ltr"></span>
-          </div>
-        </div>
       </section>
 
       <!-- ==================== VIEW: TREND / TOP 50 CRYPTO (ترند) ==================== -->
@@ -476,7 +454,7 @@
             </div>
           </div>
 
-          <div class="signal-levels-grid">
+          <div class="signal-levels-grid" id="signal-levels-grid" hidden>
             <div class="level-box"><span class="level-label">ورود / Entry</span><span class="level-val" id="sig-entry" dir="ltr">--</span></div>
             <div class="level-box"><span class="level-label">حد ضرر / SL</span><span class="level-val red" id="sig-sl" dir="ltr">--</span></div>
             <div class="level-box"><span class="level-label">حد سود ۱ / TP1</span><span class="level-val green" id="sig-tp1" dir="ltr">--</span></div>
@@ -541,7 +519,7 @@
               </div>
               <div class="safety-grid">
                 <div class="safety-item"><span class="muted-xs">ریسک / Risk</span><strong id="ap-risk-readout" dir="ltr">0.5%</strong></div>
-                <div class="safety-item"><span class="muted-xs">سقف باز / Max Open</span><strong dir="ltr">1 / mkt</strong></div>
+                <div class="safety-item"><span class="muted-xs">سقف معامله همزمان</span><strong>۱ معامله همزمان</strong></div>
                 <div class="safety-item"><span class="muted-xs">سقف ضرر روزانه</span><strong id="ap-daily-limit-readout" dir="ltr">-$7.20</strong></div>
                 <div class="safety-item"><span class="muted-xs">سود/زیان امروز</span><strong id="ap-today-pnl" dir="ltr">$0.00</strong></div>
               </div>
@@ -647,33 +625,7 @@
 
           <div class="exchange-cards-list" id="exchange-cards-list"></div>
 
-          <div class="card">
-            <div class="card-head">
-              <span class="card-title">راهنمای ساخت کلید API برای هر صرافی</span>
-            </div>
-            <ol class="fa-steps" dir="rtl">
-              <li>
-                <div class="step-head">۱. Bybit (کامل — Testnet و Real)</div>
-                <div class="step-body">ابتدا در <strong>testnet.bybit.com</strong> کلید تست‌نت بسازید. دسترسی <strong>Trade ON</strong>، برداشت <strong>Withdraw OFF</strong> و در صورت امکان <strong>IP Restriction ON</strong>. کلیدها را با نام <code dir="ltr">BYBIT_TESTNET_API_KEY</code> و <code dir="ltr">BYBIT_TESTNET_API_SECRET</code> فقط در Cloudflare Secrets قرار دهید.</div>
-              </li>
-              <li>
-                <div class="step-head">۲. Toobit (فقط موجودی / Read-Only)</div>
-                <div class="step-body">توبیت محیط Testnet اختصاصی ندارد. در API Management کلید با دسترسی <strong>Read-Only</strong> بسازید (<strong>Withdraw OFF</strong> و IP Restriction روشن در صورت نیاز). کلیدها: <code dir="ltr">TOOBIT_API_KEY</code> / <code dir="ltr">TOOBIT_API_SECRET</code>.</div>
-              </li>
-              <li>
-                <div class="step-head">۳. MEXC (فقط موجودی Spot / Read-Only)</div>
-                <div class="step-body">MEXC برای Spot v3 تست‌نت عمومی ندارد. فعلاً کلید با دسترسی <strong>Spot Read-Only</strong> بسازید (<strong>Withdraw OFF</strong>، IP Restriction روشن). کلیدها: <code dir="ltr">MEXC_API_KEY</code> / <code dir="ltr">MEXC_API_SECRET</code>.</div>
-              </li>
-              <li>
-                <div class="step-head">۴. BingX (فقط موجودی Swap / دمو VST)</div>
-                <div class="step-body">BingX از دمو <strong>VST</strong> برای فیوچرز USDT-M پشتیبانی می‌کند. فعلاً کلید با <strong>Read-Only</strong> (<strong>Withdraw OFF</strong> و IP Whitelist روشن) بسازید. کلیدها: <code dir="ltr">BINGX_API_KEY</code> / <code dir="ltr">BINGX_API_SECRET</code>.</div>
-              </li>
-              <li>
-                <div class="step-head">۵. Ourbit (غیرفعال صادقانه)</div>
-                <div class="step-body">مستندات عمومی رسمی REST API و محیط Testnet برای Ourbit تأیید نشده است. هیچ اتصال جعلی ساخته نمی‌شود و تا زمان انتشار مستندات رسمی غیرفعال باقی می‌ماند.</div>
-              </li>
-            </ol>
-          </div>
+          <p class="disclaimer-xs center">برای دیدن راهنمای ساخت کلید API، روی دکمه «راهنما» در کارت هر صرافی بزنید.</p>
         </div>
 
         <!-- SUB: RISK & ALERTS -->
@@ -857,6 +809,6 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=11" defer></script>
+  <script src="./app.js?v=14" defer></script>
 </body>
 </html>
