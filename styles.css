@@ -4020,3 +4020,94 @@ main,
   font-size: 12.5px !important;
   padding: 0 0.65rem !important;
 }
+
+/* ==================== v15 FINAL POLISH ==================== */
+.market-selector-bar {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 6px 10px !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  overflow: visible !important;
+}
+
+.market-selector-bar .mkt-pill {
+  padding: 6px 4px !important;
+  min-height: 40px !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 1px !important;
+}
+
+.market-selector-bar .mkt-fa {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+}
+
+.market-selector-bar .mkt-sym {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  opacity: 0.9;
+  line-height: 1.1 !important;
+}
+
+.market-selector-bar .custom-pill:not([hidden]) {
+  grid-column: span 4 !important;
+  flex-direction: row !important;
+  gap: 6px !important;
+}
+
+.profile-subnav {
+  padding-inline: 10px !important;
+  gap: 5px !important;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+.profile-subnav .subnav-pill {
+  padding: 0.35rem 0.58rem !important;
+  font-size: 12px !important;
+  min-height: 36px !important;
+}
+
+.ex-accordion-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ex-acc-fa {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+  color: #d8e0ff !important;
+}
+
+.ex-acc-code {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  padding: 5px 8px;
+  border-radius: 7px;
+  text-align: left;
+  word-break: break-word;
+}
+
+.ex-acc-env {
+  font-size: 11px;
+  font-weight: 600;
+  color: #f7dc7a;
+  background: rgba(224, 189, 72, 0.12);
+  border: 1px solid rgba(247, 220, 122, 0.28);
+  padding: 5px 8px;
+  border-radius: 7px;
+  text-align: left;
+  word-break: break-all;
+}

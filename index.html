@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Vazirmatn:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=14" />
+  <link rel="stylesheet" href="./styles.css?v=15" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -150,16 +150,16 @@
     <!-- Market Selector Bar (shown on Live, Signals, and Profile/Autopilot) -->
     <div class="market-selector-bar" id="market-selector-bar" role="tablist" aria-label="Market Selector" hidden>
       <button type="button" class="mkt-pill active" data-market="XAUUSD" role="tab" aria-selected="true">
-        <span class="mkt-fa">طلا</span><span class="mkt-sym" dir="ltr">XAUUSD</span>
+        <span class="mkt-fa">طلا</span><span class="mkt-sym" dir="ltr">XAU</span>
       </button>
       <button type="button" class="mkt-pill" data-market="BTCUSDT" role="tab" aria-selected="false">
-        <span class="mkt-fa">بیت‌کوین</span><span class="mkt-sym" dir="ltr">BTCUSDT</span>
+        <span class="mkt-fa">بیت‌کوین</span><span class="mkt-sym" dir="ltr">BTC</span>
       </button>
       <button type="button" class="mkt-pill" data-market="ETHUSDT" role="tab" aria-selected="false">
-        <span class="mkt-fa">اتریوم</span><span class="mkt-sym" dir="ltr">ETHUSDT</span>
+        <span class="mkt-fa">اتریوم</span><span class="mkt-sym" dir="ltr">ETH</span>
       </button>
       <button type="button" class="mkt-pill" data-market="SOLUSDT" role="tab" aria-selected="false">
-        <span class="mkt-fa">سولانا</span><span class="mkt-sym" dir="ltr">SOLUSDT</span>
+        <span class="mkt-fa">سولانا</span><span class="mkt-sym" dir="ltr">SOL</span>
       </button>
       <button type="button" class="mkt-pill custom-pill" id="custom-market-pill" data-market="" role="tab" aria-selected="false" hidden>
         <span class="mkt-fa" id="custom-market-fa"></span><span class="mkt-sym" id="custom-market-sym" dir="ltr"></span>
@@ -444,7 +444,7 @@
             </div>
             <div class="cond-row" id="cond-trend">
               <span class="cond-dot" aria-hidden="true"></span>
-              <span class="cond-text">تطابق روند EMA9/EMA21 روی 15m</span>
+              <span class="cond-text">روند <span dir="ltr">EMA9/21 (15m)</span></span>
               <span class="cond-state" id="cond-trend-state">--</span>
             </div>
             <div class="cond-row" id="cond-entry">
@@ -809,6 +809,6 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=14" defer></script>
+  <script src="./app.js?v=15" defer></script>
 </body>
 </html>

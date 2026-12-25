@@ -1982,7 +1982,7 @@
       return a.rank - b.rank;
     });
 
-    $("top50-source").textContent = top50Source;
+    $("top50-source").textContent = top50Coins.length < 50 ? `${top50Source} · ${top50Coins.length} ارز ≥ $10M` : top50Source;
     if (top50LastUpdated) $("top50-updated").textContent = formatDubaiTime(top50LastUpdated);
 
     ul.textContent = "";
@@ -2645,11 +2645,31 @@
       balRow.append(balLbl, balVal);
 
       const guideMap = {
-        bybit: "ابتدا در testnet.bybit.com کلید تست‌نت بسازید (Trade ON، Withdraw OFF، IP Restriction ON). نام در Cloudflare: BYBIT_TESTNET_API_KEY / SECRET.",
-        toobit: "توبیت محیط Testnet اختصاصی ندارد. کلید Read-Only بسازید (Withdraw OFF). نام: TOOBIT_API_KEY / SECRET.",
-        mexc: "MEXC برای Spot v3 تست‌نت عمومی ندارد. کلید Spot Read-Only بسازید (Withdraw OFF). نام: MEXC_API_KEY / SECRET.",
-        bingx: "BingX دمو VST برای فیوچرز USDT-M دارد. کلید Read-Only بسازید (Withdraw OFF). نام: BINGX_API_KEY / SECRET.",
-        ourbit: "مستندات عمومی رسمی REST API و محیط Testnet برای Ourbit تأیید نشده است؛ تا زمان انتشار مستندات رسمی غیرفعال است.",
+        bybit: {
+          fa: "ابتدا در حساب تست‌نت کلید بسازید و فقط اجازه معامله را فعال کنید.",
+          rules: "Trade: ON · Withdraw: OFF · IP Restriction: ON",
+          env: "BYBIT_TESTNET_API_KEY / BYBIT_TESTNET_API_SECRET",
+        },
+        toobit: {
+          fa: "توبیت محیط Testnet اختصاصی ندارد. فعلاً فقط کلید Read-Only بسازید.",
+          rules: "Read-Only: ON · Withdraw: OFF",
+          env: "TOOBIT_API_KEY / TOOBIT_API_SECRET",
+        },
+        mexc: {
+          fa: "MEXC برای Spot v3 تست‌نت عمومی ندارد. فعلاً کلید Spot Read-Only بسازید.",
+          rules: "Spot Read-Only: ON · Withdraw: OFF",
+          env: "MEXC_API_KEY / MEXC_API_SECRET",
+        },
+        bingx: {
+          fa: "BingX دمو VST برای فیوچرز USDT-M دارد. فعلاً کلید Read-Only بسازید.",
+          rules: "Read-Only: ON · Withdraw: OFF · VST Demo",
+          env: "BINGX_API_KEY / BINGX_API_SECRET",
+        },
+        ourbit: {
+          fa: "مستندات عمومی رسمی REST API و محیط Testnet برای Ourbit تأیید نشده است؛ غیرفعال تا انتشار مستندات رسمی.",
+          rules: "Status: Unavailable (no fake connection)",
+          env: "—",
+        },
       };
 
       const actions = document.createElement("div");
@@ -2696,9 +2716,24 @@
       }
 
       if (isOpen) {
+        const g = guideMap[def.id];
         const acc = document.createElement("div");
         acc.className = "ex-accordion-body";
-        acc.textContent = (meta && meta.noteFa ? meta.noteFa + " — " : "") + guideMap[def.id];
+        const pFa = document.createElement("p");
+        pFa.className = "ex-acc-fa";
+        pFa.textContent = g.fa;
+        const pRules = document.createElement("div");
+        pRules.className = "ex-acc-code";
+        pRules.setAttribute("dir", "ltr");
+        pRules.textContent = g.rules;
+        acc.append(pFa, pRules);
+        if (g.env && g.env !== "—") {
+          const pEnv = document.createElement("div");
+          pEnv.className = "ex-acc-env";
+          pEnv.setAttribute("dir", "ltr");
+          pEnv.textContent = g.env;
+          acc.appendChild(pEnv);
+        }
         card.appendChild(acc);
       }
 
