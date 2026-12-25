@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=3" />
+  <link rel="stylesheet" href="./styles.css?v=4" />
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -182,6 +182,113 @@
       </div>
     </section>
 
+    <section class="autopilot-section" id="autopilot-section" aria-label="Autopilot Paper Trading">
+      <div class="ap-header">
+        <div class="ap-title-wrap">
+          <h2 class="ap-title">
+            <span lang="fa">اتوپایلوت</span>
+            <span class="gold-divider" aria-hidden="true">/</span>
+            <span lang="en" dir="ltr">Autopilot</span>
+          </h2>
+          <span class="ap-phase-note">معامله مجازی · Phase 1 Paper Only</span>
+        </div>
+
+        <button
+          type="button"
+          class="ap-switch"
+          id="autopilot-toggle"
+          role="switch"
+          aria-checked="false"
+          aria-label="Toggle Autopilot Paper Trading"
+        >
+          <span class="ap-switch-track" aria-hidden="true">
+            <span class="ap-switch-thumb"></span>
+          </span>
+          <span class="ap-switch-label" id="autopilot-toggle-label">OFF</span>
+        </button>
+      </div>
+
+      <button type="button" class="emergency-stop-btn" id="emergency-stop-btn">
+        <span lang="fa">توقف فوری</span>
+        <span class="btn-divider" aria-hidden="true">/</span>
+        <span lang="en" dir="ltr">Emergency Stop</span>
+      </button>
+
+      <div class="ap-signal-box wait" id="ap-signal-box" role="status" aria-live="polite">
+        <p class="ap-signal-main" id="ap-signal-main">اتوپایلوت خاموش است / Autopilot Off</p>
+        <p class="ap-signal-sub" id="ap-signal-sub">داده واقعی ۱ دقیقه‌ای در حال جمع‌آوری · Collecting real 1m candles</p>
+      </div>
+
+      <div class="ap-trend-row">
+        <span class="ap-trend-label">روند / Trend</span>
+        <span class="ap-trend-badge none" id="ap-trend-badge">بدون روند / No Trend</span>
+      </div>
+
+      <div class="ap-indicators-grid" aria-label="Technical Indicators">
+        <div class="ap-ind-cell">
+          <span class="ap-ind-name" dir="ltr">EMA 9</span>
+          <span class="ap-ind-value" id="ind-ema9" dir="ltr">--</span>
+        </div>
+        <div class="ap-ind-cell">
+          <span class="ap-ind-name" dir="ltr">EMA 21</span>
+          <span class="ap-ind-value" id="ind-ema21" dir="ltr">--</span>
+        </div>
+        <div class="ap-ind-cell">
+          <span class="ap-ind-name" dir="ltr">RSI 14</span>
+          <span class="ap-ind-value" id="ind-rsi14" dir="ltr">--</span>
+        </div>
+      </div>
+
+      <p class="ap-candle-count" id="ap-candle-count">کندل ۱ دقیقه‌ای واقعی · Real 1m candles: 0 / 22</p>
+
+      <div class="ap-open-trade" id="ap-open-trade" hidden>
+        <div class="ap-open-header">
+          <span class="ap-side-badge" id="open-trade-side" dir="ltr">BUY</span>
+          <span class="ap-open-pnl" id="open-trade-pnl" dir="ltr">$0.00</span>
+        </div>
+        <div class="ap-levels-grid">
+          <div class="ap-level">
+            <span class="ap-level-label">ورود / Entry</span>
+            <span class="ap-level-val" id="open-trade-entry" dir="ltr">--</span>
+          </div>
+          <div class="ap-level">
+            <span class="ap-level-label">حد ضرر / SL</span>
+            <span class="ap-level-val sl" id="open-trade-sl" dir="ltr">--</span>
+          </div>
+          <div class="ap-level">
+            <span class="ap-level-label">حد سود / TP</span>
+            <span class="ap-level-val tp" id="open-trade-tp" dir="ltr">--</span>
+          </div>
+        </div>
+        <p class="ap-open-meta" id="open-trade-meta" dir="ltr"></p>
+      </div>
+
+      <div class="ap-balance-bar">
+        <div class="ap-balance-info">
+          <span class="ap-balance-label">موجودی مجازی / Paper Balance</span>
+          <span class="ap-balance-value" id="paper-balance" dir="ltr">$360.00</span>
+        </div>
+        <span class="ap-risk-pill" dir="ltr">Risk 0.5% · TP 1.5x</span>
+      </div>
+
+      <div class="ap-journal" aria-label="Trade Journal">
+        <div class="ap-journal-header">
+          <h3 class="ap-journal-title">
+            <span lang="fa">ژورنال معاملات</span>
+            <span class="gold-divider" aria-hidden="true">/</span>
+            <span lang="en" dir="ltr">Trade Journal</span>
+            <span class="ap-journal-count" id="journal-count" dir="ltr">(0)</span>
+          </h3>
+          <button type="button" class="ap-reset-btn" id="journal-reset-btn">
+            <span lang="fa">ریست</span> / <span lang="en" dir="ltr">Reset</span>
+          </button>
+        </div>
+
+        <p class="ap-journal-empty" id="journal-empty">هنوز معامله بسته‌شده‌ای نیست · No closed trades yet</p>
+        <ul class="ap-journal-list" id="journal-list" hidden></ul>
+      </div>
+    </section>
+
     <section class="action-section" aria-label="Timestamp Action">
       <button type="button" class="primary-btn" id="capture-btn">
         <span class="btn-fa" lang="fa">ثبت و کپی زمان</span>
@@ -209,6 +316,6 @@
     </footer>
   </main>
 
-  <script src="./app.js?v=3" defer></script>
+  <script src="./app.js?v=4" defer></script>
 </body>
 </html>
