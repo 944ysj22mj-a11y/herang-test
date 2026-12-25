@@ -1,0 +1,17 @@
+{
+  "name": "Herang Test — هرنگ",
+  "short_name": "هرنگ",
+  "description": "Live Dubai time clock in Persian and English with one-tap timestamp logging.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ee",
+  "theme_color": "#191c22",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

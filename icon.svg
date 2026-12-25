@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="هرنگ">
+  <rect width="180" height="180" rx="40" fill="#191c22"/>
+  <circle cx="90" cy="90" r="56" fill="none" stroke="#d9a468" stroke-width="5"/>
+  <line x1="90" y1="90" x2="90" y2="54" stroke="#f6f2ea" stroke-width="6" stroke-linecap="round"/>
+  <line x1="90" y1="90" x2="116" y2="104" stroke="#d9a468" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="90" cy="90" r="5.5" fill="#f6f2ea"/>
+</svg>

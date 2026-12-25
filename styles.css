@@ -1,0 +1,400 @@
+:root {
+  --bg: hsl(38 28% 96%);
+  --surface: hsl(38 30% 99%);
+  --ink: hsl(220 18% 12%);
+  --ink-muted: hsl(220 9% 42%);
+  --ink-soft: hsl(220 8% 55%);
+  --line: hsl(36 18% 85%);
+  --accent: hsl(18 62% 36%);
+  --accent-hover: hsl(18 65% 30%);
+  --accent-press: hsl(18 68% 25%);
+  --accent-ink: hsl(40 33% 98%);
+  --btn-bg: hsl(220 18% 12%);
+  --btn-hover: hsl(220 16% 19%);
+  --btn-press: hsl(220 20% 8%);
+  --btn-ink: hsl(38 30% 97%);
+  --ok: hsl(156 44% 28%);
+  --focus: hsl(18 70% 42%);
+  --shadow-btn: 0 10px 26px -10px hsl(220 22% 10% / 0.32), 0 2px 6px hsl(220 22% 10% / 0.08);
+  --shadow-surface: 0 1px 0 hsl(0 0% 100% / 0.8) inset, 0 14px 38px -26px hsl(30 20% 20% / 0.22);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: hsl(220 12% 9%);
+    --surface: hsl(220 11% 13%);
+    --ink: hsl(38 22% 94%);
+    --ink-muted: hsl(36 10% 68%);
+    --ink-soft: hsl(36 8% 52%);
+    --line: hsl(220 10% 21%);
+    --accent: hsl(34 62% 62%);
+    --accent-hover: hsl(34 68% 68%);
+    --accent-press: hsl(34 58% 55%);
+    --accent-ink: hsl(220 16% 10%);
+    --btn-bg: hsl(38 24% 92%);
+    --btn-hover: hsl(38 28% 97%);
+    --btn-press: hsl(38 18% 85%);
+    --btn-ink: hsl(220 18% 11%);
+    --ok: hsl(152 46% 62%);
+    --focus: hsl(34 68% 65%);
+    --shadow-btn: 0 12px 28px -10px hsl(0 0% 0% / 0.55), 0 2px 6px hsl(0 0% 0% / 0.3);
+    --shadow-surface: 0 1px 0 hsl(0 0% 100% / 0.05) inset, 0 18px 40px -24px hsl(0 0% 0% / 0.55);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: "Vazirmatn", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+}
+
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+.shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding:
+    max(1.25rem, env(safe-area-inset-top))
+    max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    max(1.5rem, env(safe-area-inset-left));
+  gap: 1.5rem;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-label {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.format-toggle {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease, transform 120ms ease;
+}
+
+.format-toggle:hover {
+  border-color: var(--ink-muted);
+  color: var(--ink);
+}
+
+.format-toggle:active {
+  transform: scale(0.96);
+}
+
+.format-toggle:focus-visible,
+.primary-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.hero {
+  text-align: center;
+  padding-top: 0.75rem;
+}
+
+.title-fa {
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  font-size: clamp(4.25rem, 18vw, 6.25rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.subtitle {
+  margin-top: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  letter-spacing: 0.01em;
+}
+
+.clock-section {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 2rem 1.25rem 1.75rem;
+  text-align: center;
+  box-shadow: var(--shadow-surface);
+}
+
+.clock-display {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.digits {
+  font-size: clamp(2.85rem, 12.5vw, 4.1rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.digits.seconds {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.colon,
+.colon-sec {
+  font-size: clamp(2.35rem, 10vw, 3.35rem);
+  font-weight: 400;
+  color: var(--ink-soft);
+  padding: 0 0.06em;
+  transform: translateY(-0.06em);
+  transition: opacity 220ms ease;
+}
+
+.colon.dim {
+  opacity: 0.35;
+}
+
+.period {
+  margin-inline-start: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.meta-row {
+  margin-top: 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.tz-text {
+  font-weight: 500;
+}
+
+.dates {
+  margin-top: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.date-line {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.date-fa {
+  font-family: "Vazirmatn", Tahoma, sans-serif;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.action-section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.875rem;
+}
+
+.primary-btn {
+  appearance: none;
+  width: 100%;
+  min-height: 58px;
+  border: none;
+  border-radius: 16px;
+  background-color: var(--btn-bg);
+  color: var(--btn-ink);
+  font-family: "Vazirmatn", "Plus Jakarta Sans", sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  box-shadow: var(--shadow-btn);
+  transition: transform 120ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.primary-btn:hover {
+  background-color: var(--btn-hover);
+  transform: translateY(-1px);
+}
+
+.primary-btn:active {
+  background-color: var(--btn-press);
+  transform: scale(0.985);
+}
+
+.primary-btn.confirmed {
+  background-color: var(--ok);
+  color: hsl(0 0% 100%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .primary-btn.confirmed {
+    color: hsl(220 20% 8%);
+  }
+}
+
+.btn-divider {
+  opacity: 0.4;
+  font-weight: 400;
+}
+
+.btn-en {
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.feedback-slot {
+  min-height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.feedback-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ok);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+  text-align: center;
+}
+
+.feedback-text.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.last-record {
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  animation: fadeIn 220ms ease;
+}
+
+.last-record[hidden] {
+  display: none;
+}
+
+.record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.record-value {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.footer {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-height: 760px) {
+  .shell {
+    padding-top: max(2rem, env(safe-area-inset-top));
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+  .clock-section {
+    padding: 2.5rem 1.5rem 2rem;
+  }
+}

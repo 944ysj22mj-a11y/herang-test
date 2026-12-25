@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>هرنگ — Herang Test</title>
+  <meta name="description" content="Herang Test (هرنگ) — A minimal bilingual mobile-first web app featuring a live Dubai (Asia/Dubai) clock and persistent timestamp capture." />
+  <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="هرنگ" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <main class="shell" id="app-main">
+    <header class="topbar">
+      <span class="app-label" dir="ltr">Herang Test</span>
+      <button
+        type="button"
+        class="format-toggle"
+        id="format-toggle"
+        aria-label="Toggle 12-hour or 24-hour clock format"
+      >
+        <span id="format-label">24H</span>
+      </button>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <h1 id="page-title" class="title-fa" lang="fa">هرنگ</h1>
+      <p class="subtitle" lang="en" dir="ltr">Live Dubai Time · <span lang="fa" dir="rtl">زمان زنده دبی</span></p>
+    </section>
+
+    <section class="clock-section" aria-label="Live Dubai Clock">
+      <div class="clock-display" id="clock-display" dir="ltr" role="timer" aria-live="off">
+        <span id="clock-hours" class="digits">--</span><span class="colon" id="clock-colon">:</span><span id="clock-minutes" class="digits">--</span><span class="colon-sec">:</span><span id="clock-seconds" class="digits seconds">--</span>
+        <span id="clock-period" class="period" hidden></span>
+      </div>
+
+      <div class="meta-row">
+        <span class="tz-text" dir="ltr">Asia/Dubai · UTC+4</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span class="tz-text" lang="fa">دبی</span>
+      </div>
+
+      <div class="dates">
+        <p class="date-line" id="date-en" dir="ltr" lang="en">Loading date…</p>
+        <p class="date-line date-fa" id="date-fa" dir="rtl" lang="fa">در حال بارگذاری…</p>
+      </div>
+    </section>
+
+    <section class="action-section" aria-label="Timestamp Action">
+      <button type="button" class="primary-btn" id="capture-btn">
+        <span class="btn-fa" lang="fa">ثبت و کپی زمان</span>
+        <span class="btn-divider" aria-hidden="true">/</span>
+        <span class="btn-en" lang="en" dir="ltr">Log &amp; Copy Time</span>
+      </button>
+
+      <div class="feedback-slot" id="feedback-slot" role="status" aria-live="polite">
+        <p class="feedback-text" id="feedback-text"></p>
+      </div>
+
+      <div class="last-record" id="last-record" hidden>
+        <div class="record-header">
+          <span lang="fa">آخرین ثبت</span>
+          <span dir="ltr" lang="en">Last Recorded · #<span id="record-count">0</span></span>
+        </div>
+        <p class="record-value" id="record-value" dir="ltr"></p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span dir="ltr">Herang Test</span>
+      <span aria-hidden="true">·</span>
+      <span lang="fa">ساده، واقعی، آماده استفاده</span>
+    </footer>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
