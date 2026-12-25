@@ -119,8 +119,7 @@
     // Wrapped / liquid-staked duplicate tokens
     "STETH", "WSTETH", "BBSOL", "WBTC", "CBETH", "WBETH", "MSOL", "JITOSOL", "BNSOL", "RETH", "WETH",
   ]);
-  const MIN_TOP50_VOLUME_USD = 10_000_000;
-  const MIN_SCAN_VOLUME_USD = 10_000_000;
+  const MIN_SCAN_SCORE_BASE_USD = 1_000_000;
   const MIN_EMA_SPREAD_PCT = 0.15;
   const NEUTRAL_SPREAD_PCT = 0.1;
   const MAX_SCAN_SIGNALS = 5;
@@ -639,7 +638,7 @@
           const p = Number(x.lastPrice);
           const chg = Number(x.price24hPcnt) * 100;
           const vol = Number(x.turnover24h);
-          return vol >= MIN_TOP50_VOLUME_USD && p > 0 && !isExcludedToken(x.symbol, p, chg);
+          return vol > 0 && p > 0 && !isExcludedToken(x.symbol, p, chg);
         })
         .map((x) => ({
           symbol: x.symbol,
@@ -664,7 +663,7 @@
           const p = Number(x.lastPrice);
           const chg = Number(x.priceChangePercent);
           const vol = Number(x.quoteVolume);
-          return vol >= MIN_TOP50_VOLUME_USD && p > 0 && !isExcludedToken(x.symbol, p, chg);
+          return vol > 0 && p > 0 && !isExcludedToken(x.symbol, p, chg);
         })
         .map((x) => ({
           symbol: x.symbol,
@@ -1982,8 +1981,20 @@
       return a.rank - b.rank;
     });
 
-    $("top50-source").textContent = top50Coins.length < 50 ? `${top50Source} · ${top50Coins.length} coins ≥ $10M` : top50Source;
+    if ($("top50-title-text")) {
+      $("top50-title-text").textContent = `۵۰ رمز ارز برتر (${top50Coins.length})`;
+    }
+    $("top50-source").textContent = top50Source;
     if (top50LastUpdated) $("top50-updated").textContent = formatDubaiTime(top50LastUpdated);
+    const errEl = $("top50-error");
+    if (errEl) {
+      if (top50Coins.length > 0 && top50Coins.length < 50) {
+        errEl.textContent = `فقط ${top50Coins.length} جفت‌ارز USDT واجد شرایط از ${top50Source} دریافت شد (بدون داده جعلی).`;
+        errEl.hidden = false;
+      } else {
+        errEl.hidden = true;
+      }
+    }
 
     ul.textContent = "";
     for (const c of sorted) {
@@ -2163,46 +2174,58 @@
       await refreshTop50();
     }
 
-    const candidates = top50Coins.filter((c) => !isExcludedToken(c.symbol, c.price, c.changePct) && c.turnover >= MIN_SCAN_VOLUME_USD);
+    const candidates = top50Coins.filter((c) => !isExcludedToken(c.symbol, c.price, c.changePct));
     const total = candidates.length;
     const hits = [];
     const batchSize = 5;
 
+    status.textContent = `در حال اسکن ${total} ارز... (0/${total})`;
     for (let i = 0; i < total; i += batchSize) {
       const batch = candidates.slice(i, i + batchSize);
-      status.textContent = `در حال اسکن ۱۵ دقیقه‌ای (${Math.min(i + batchSize, total)}/${total})…`;
       await Promise.allSettled(
         batch.map(async (c) => {
-          let tc = isTrendFresh(trendCache[c.symbol]) ? trendCache[c.symbol] : null;
-          if (!tc) {
-            const { candles } = await fetchCryptoKlines(c.symbol, "15m", 45);
-            tc = computeTrendConfidenceFromCandles(candles, c.changePct);
-            if (tc) trendCache[c.symbol] = tc;
-          }
-          if (!tc || tc.confidence !== 3 || tc.spreadPct < MIN_EMA_SPREAD_PCT) return;
-          const rsiBuy = tc.signal === "BUY" && tc.rsi14 >= 52 && tc.rsi14 <= 68;
-          const rsiSell = tc.signal === "SELL" && tc.rsi14 >= 32 && tc.rsi14 <= 48;
-          if (rsiBuy || rsiSell) {
-            const score = tc.spreadPct * (1 + Math.log10(Math.max(1, c.turnover / MIN_SCAN_VOLUME_USD)));
-            hits.push({ coin: c, tc, score });
+          try {
+            let tc = isTrendFresh(trendCache[c.symbol]) ? trendCache[c.symbol] : null;
+            if (!tc) {
+              const { candles } = await fetchCryptoKlines(c.symbol, "15m", 45);
+              tc = computeTrendConfidenceFromCandles(candles, c.changePct);
+              if (tc) {
+                trendCache[c.symbol] = tc;
+                ensureMarketBuckets(c.symbol);
+                candlesByMarket[c.symbol]["15m"] = candles.slice(-MAX_CANDLES_PER_TF);
+              }
+            }
+            if (!tc || tc.confidence !== 3 || tc.spreadPct < MIN_EMA_SPREAD_PCT) return;
+            const rsiBuy = tc.signal === "BUY" && tc.rsi14 >= 52 && tc.rsi14 <= 68;
+            const rsiSell = tc.signal === "SELL" && tc.rsi14 >= 32 && tc.rsi14 <= 48;
+            if (rsiBuy || rsiSell) {
+              const score = tc.spreadPct * (1 + Math.log10(Math.max(1, c.turnover / MIN_SCAN_SCORE_BASE_USD)));
+              hits.push({ coin: c, tc, score });
+            }
+          } catch {
+            // Keep scanning remaining coins honestly
           }
         })
       );
+      const done = Math.min(i + batchSize, total);
+      status.textContent = `در حال اسکن ${total} ارز... (${done}/${total})`;
+      if (activeTab === "top50") renderTop50List();
       await new Promise((r) => setTimeout(r, 30));
     }
 
+    top50LastUpdated = new Date();
     saveJSON(KEYS.TREND_CACHE, trendCache);
     hits.sort((a, b) => b.score - a.score);
     const totalMatched = hits.length;
     const topHits = hits.slice(0, MAX_SCAN_SIGNALS);
 
     if (topHits.length === 0) {
-      status.textContent = "الان سیگنالی نیست / No signal now (فیلتر: حجم ≥ $5M · فاصله EMA ≥ 0.15% · RSI 52-68 / 32-48)";
+      status.textContent = `الان سیگنالی نیست / No signal now (${total} ارز اسکن شد · فاصله EMA ≥ 0.15% · RSI 52-68 / 32-48)`;
       listEl.hidden = true;
     } else {
       status.textContent = totalMatched > MAX_SCAN_SIGNALS
-        ? `قوی‌ترین ${MAX_SCAN_SIGNALS} سیگنال از ${totalMatched} ارز فیلترشده (3/3):`
-        : `${topHits.length} سیگنال قوی (3/3) یافت شد / Top ${topHits.length} signals:`;
+        ? `قوی‌ترین ${MAX_SCAN_SIGNALS} سیگنال از ${totalMatched} ارز فیلترشده (${total} ارز اسکن شد):`
+        : `${topHits.length} سیگنال قوی (3/3) یافت شد (${total} ارز اسکن شد):`;
       listEl.hidden = false;
       listEl.textContent = "";
       let foundNew = false;
