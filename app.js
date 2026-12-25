@@ -109,6 +109,7 @@
     SETTINGS: "herang_settings_v1",
     FAVS: "herang_fav_coins_v1",
     TREND_CACHE: "herang_top50_trend_cache_v2",
+    BACKEND_URL: "herang_backend_url_v1",
   };
 
   const EXCLUDED_TOP50_BASES = new Set([
@@ -277,6 +278,41 @@
   let resetArmed = false;
   let resetTimer = null;
 
+  // Secure Cloudflare Worker backend state (URL ONLY — zero API keys in browser!)
+  const EXCHANGE_DEFS = [
+    {
+      id: "bybit", name: "Bybit", nameFa: "بای‌بیت",
+      role: "Testnet + Real (کامل · SL اجباری)",
+      defaultNote: "پشتیبانی کامل از Bybit v5 (Testnet و Real). کلیدها فقط در Cloudflare Worker Secrets ذخیره می‌شوند.",
+    },
+    {
+      id: "toobit", name: "Toobit", nameFa: "توبیت",
+      role: "فقط خواندن موجودی (Read-Only)",
+      defaultNote: "توبیت محیط Testnet/Sandbox اختصاصی ندارد؛ معامله تا پس از تست غیرفعال است.",
+    },
+    {
+      id: "mexc", name: "MEXC", nameFa: "مکسی",
+      role: "فقط خواندن موجودی Spot v3 (Read-Only)",
+      defaultNote: "MEXC محیط Testnet عمومی برای Spot v3 ندارد و API فیوچرز محدود است؛ معامله غیرفعال است.",
+    },
+    {
+      id: "bingx", name: "BingX", nameFa: "بینگ‌ایکس",
+      role: "فقط خواندن موجودی Swap v3 (Read-Only)",
+      defaultNote: "دارای دمو VST برای فیوچرز USDT-M؛ در این فاز فقط موجودی خوانده می‌شود.",
+    },
+    {
+      id: "ourbit", name: "Ourbit", nameFa: "اوربیت",
+      role: "غیرفعال (مستندات رسمی ناموجود)",
+      defaultNote: "مستندات عمومی رسمی REST API و محیط Testnet برای Ourbit یافت نشد؛ هیچ اتصال جعلی ساخته نمی‌شود.",
+    },
+  ];
+  let backendUrl = "";
+  let backendHealth = null; // null | { ok, realTradingEnabled, emergencyStop, testnetOrderPassed, exchanges, ... }
+  let backendLastError = "";
+  let exchangeBalances = {}; // { [id]: { status, equityUsd, availableUsd, error, updatedAt, mode } }
+  let realApEnabled = false;
+  let realApBusy = false;
+
   function ensureMarketBuckets(symbol) {
     if (!candlesByMarket[symbol]) {
       candlesByMarket[symbol] = { "1m": [], "5m": [], "15m": [], "1h": [] };
@@ -394,6 +430,10 @@
     const savedTrendCache = loadJSON(KEYS.TREND_CACHE, {});
     trendCache = savedTrendCache && typeof savedTrendCache === "object" ? savedTrendCache : {};
 
+    const savedBackendUrl = loadJSON(KEYS.BACKEND_URL, "");
+    if (typeof savedBackendUrl === "string" && isValidBackendUrl(savedBackendUrl)) {
+      backendUrl = savedBackendUrl.replace(/\/+$/, "");
+    }
     currentAlert = loadJSON(KEYS.ALERT, null);
     const savedAlertHist = loadJSON(KEYS.ALERT_HISTORY, []);
     alertHistory = Array.isArray(savedAlertHist) ? savedAlertHist.slice(0, MAX_ALERT_HISTORY) : [];
@@ -1659,18 +1699,57 @@
     $("j-stat-total").textContent = String(scopeStats.total);
     $("j-stat-dd").textContent = `${scopeStats.maxDDPct.toFixed(2)}%`;
 
-    // Real mode lock (strictly >= 30 total real closed paper trades)
+    // Real mode lock (ALL 3 required: backend health OK + testnet order succeeded + 30 closed paper trades)
+    const condBackend = Boolean(backendHealth && backendHealth.ok);
+    const condTestnet = Boolean(backendHealth && backendHealth.testnetOrderPassed);
+    const condPaper30 = totalStats.total >= REAL_MODE_REQUIRED_TRADES;
+    const allUnlocked = condBackend && condTestnet && condPaper30 && Boolean(backendHealth?.realTradingEnabled);
+
+    const setChk = (id, ok, extra) => {
+      const row = $(id);
+      if (!row) return;
+      row.classList.toggle("ok", ok);
+      const ic = row.querySelector(".chk-icon");
+      if (ic) ic.textContent = ok ? "✅" : "❌";
+      if (extra) {
+        const tx = row.querySelector(".chk-text");
+        if (tx) tx.textContent = extra;
+      }
+    };
+    setChk("chk-backend", condBackend, condBackend ? "سرور امن Cloudflare Backend متصل و سالم است" : "سلامت سرور امن Cloudflare Backend (/health) — متصل نیست");
+    setChk("chk-testnet", condTestnet, condTestnet ? "سفارش تستی Bybit Testnet با موفقیت انجام شده است" : "موفقیت حداقل ۱ سفارش تستی در Bybit Testnet — انجام نشده");
+    setChk("chk-paper30", condPaper30, condPaper30 ? `۳۰ معامله بسته‌شده واقعی تکمیل شد (${totalStats.total}/30)` : `حداقل ۳۰ معامله بسته‌شده واقعی در حساب مجازی (${totalStats.total}/30)`);
+
     const pct = Math.min(100, (totalStats.total / REAL_MODE_REQUIRED_TRADES) * 100);
     $("real-progress-text").textContent = `${totalStats.total} / ${REAL_MODE_REQUIRED_TRADES}`;
     $("real-progress-fill").style.width = `${pct}%`;
+
     const lockCard = $("real-mode-card");
-    if (totalStats.total >= REAL_MODE_REQUIRED_TRADES) {
+    const realApBox = $("real-autopilot-box");
+    const lockIcon = $("real-lock-icon");
+    const missing = [];
+    if (!condBackend) missing.push("اتصال Backend");
+    if (!condTestnet) missing.push("سفارش تستی Bybit Testnet");
+    if (!condPaper30) missing.push(`${REAL_MODE_REQUIRED_TRADES - totalStats.total} معامله Paper`);
+    if (condBackend && condTestnet && condPaper30 && !backendHealth?.realTradingEnabled) {
+      missing.push("فعال‌سازی ALLOW_REAL_TRADING روی Cloudflare");
+    }
+
+    if (allUnlocked) {
       lockCard.classList.add("unlocked");
-      $("real-mode-title").textContent = "شرط ۳۰ معامله تکمیل شد — نیازمند سرور امن";
+      if (lockIcon) lockIcon.textContent = "🟢";
+      $("real-mode-title").textContent = "حالت واقعی آماده است (Bybit via Backend)";
+      $("real-mode-reason").textContent = "هر ۳ شرط امنیتی تأیید شد. تمام سفارش‌ها فقط از طریق سرور امن ارسال می‌شوند.";
+      if (realApBox) realApBox.hidden = false;
+      if ($("real-ap-toggle")) $("real-ap-toggle").setAttribute("aria-checked", String(realApEnabled));
+      if ($("real-ap-toggle-label")) $("real-ap-toggle-label").textContent = realApEnabled ? "ON" : "OFF";
     } else {
+      realApEnabled = false;
       lockCard.classList.remove("unlocked");
+      if (lockIcon) lockIcon.textContent = "🔒";
       $("real-mode-title").textContent = "حالت واقعی قفل است / Real Mode Locked";
-      $("real-mode-reason").textContent = `حالت واقعی تا ثبت حداقل ۳۰ معامله بسته‌شده واقعی در حساب مجازی قفل می‌ماند (${totalStats.total}/30). باز شدن با داده جعلی ممکن نیست.`;
+      $("real-mode-reason").textContent = `شرایط باقی‌مانده: ${missing.join(" • ")}. باز شدن با داده جعلی ممکن نیست.`;
+      if (realApBox) realApBox.hidden = true;
     }
 
     $("journal-count").textContent = `(${scopeList.length})`;
@@ -2130,6 +2209,21 @@
       openPaperTradeFromSignal(symbol, sig, fetchedAt);
     }
 
+    // Real Autopilot (ONLY via Cloudflare Worker backend, Bybit, SL mandatory, risk 0.5%, max 1 open)
+    if (
+      realApEnabled &&
+      !emergencyStopped &&
+      backendHealth?.ok &&
+      backendHealth?.realTradingEnabled &&
+      backendHealth?.testnetOrderPassed &&
+      getAllClosedTrades().length >= REAL_MODE_REQUIRED_TRADES &&
+      isCrypto(symbol) &&
+      sig.action !== "WAIT" &&
+      sig.candleKey !== lastSigKeyByMarket[`REAL:${symbol}`]
+    ) {
+      executeRealOrderViaBackend(symbol, sig);
+    }
+
     if (symbol === activeMarket) {
       renderMarketHeader();
       renderPriceHero();
@@ -2277,6 +2371,287 @@
     if (activeTab === "top50") renderTop50List();
   }
 
+  // ==================== SECURE CLOUDFLARE BACKEND (URL ONLY — ZERO KEYS) ====================
+  function isValidBackendUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s || /\s/.test(s)) return false;
+    try {
+      const u = new URL(s);
+      if (u.protocol === "https:") return Boolean(u.hostname && u.hostname.includes("."));
+      if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return true;
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderExchangeConnections() {
+    const statusEl = $("conn-server-status");
+    const urlEl = $("conn-server-url");
+    const badgeEl = $("conn-backend-badge");
+    const settingsPill = $("settings-backend-pill");
+    const listEl = $("exchange-cards-list");
+
+    const ok = Boolean(backendHealth && backendHealth.ok);
+    if (statusEl) {
+      if (ok) {
+        statusEl.textContent = backendHealth.emergencyStop ? "ONLINE · EMERGENCY STOP" : "CONNECTED";
+        statusEl.className = backendHealth.emergencyStop ? "red backend-val" : "green backend-val";
+      } else {
+        statusEl.textContent = backendUrl ? (backendLastError ? "ERROR / OFFLINE" : "NOT CONNECTED") : "NOT CONNECTED";
+        statusEl.className = "amber backend-val";
+      }
+    }
+    if (urlEl) {
+      urlEl.textContent = backendUrl || "تنظیم نشده (در تب تنظیمات)";
+      urlEl.className = `mono-xs backend-val ${backendUrl ? "" : "muted"}`;
+    }
+    if (badgeEl) badgeEl.textContent = ok ? "Backend OK" : "Offline";
+    if (settingsPill) {
+      settingsPill.textContent = ok ? "Connected" : "Offline";
+      settingsPill.style.color = ok ? "var(--green-soft)" : "";
+    }
+
+    if (!listEl) return;
+    listEl.textContent = "";
+
+    for (const def of EXCHANGE_DEFS) {
+      const meta = ok && backendHealth.exchanges ? backendHealth.exchanges[def.id] : null;
+      const bal = exchangeBalances[def.id] || null;
+
+      let pillClass = "off";
+      let pillText = "متصل نیست";
+      if (def.id === "ourbit") {
+        pillClass = "unavailable";
+        pillText = "غیرفعال (بدون مستندات)";
+      } else if (bal && bal.status === "connected_testnet") {
+        pillClass = "testnet";
+        pillText = "متصل تست‌نت";
+      } else if (bal && bal.status === "connected_real") {
+        pillClass = "real";
+        pillText = "متصل واقعی";
+      } else if (ok && meta) {
+        if (meta.hasTestnetKeys) {
+          pillClass = "testnet";
+          pillText = "متصل تست‌نت";
+        } else if (meta.hasRealKeys) {
+          pillClass = "real";
+          pillText = "متصل واقعی";
+        } else {
+          pillClass = "off";
+          pillText = "متصل نیست";
+        }
+      }
+
+      const card = document.createElement("div");
+      card.className = "ex-card";
+      card.dataset.exchange = def.id;
+
+      const head = document.createElement("div");
+      head.className = "ex-card-head";
+      const titleWrap = document.createElement("div");
+      titleWrap.className = "ex-title-wrap";
+      const nm = document.createElement("span");
+      nm.className = "ex-name";
+      nm.textContent = `${def.nameFa} · ${def.name}`;
+      const rl = document.createElement("span");
+      rl.className = "ex-role";
+      rl.textContent = def.role;
+      titleWrap.append(nm, rl);
+
+      const pill = document.createElement("span");
+      pill.className = `ex-status-pill ${pillClass}`;
+      pill.textContent = pillText;
+      head.append(titleWrap, pill);
+
+      const balRow = document.createElement("div");
+      balRow.className = "ex-balance-row";
+      const balLbl = document.createElement("span");
+      balLbl.className = "ex-bal-lbl";
+      balLbl.textContent = def.id === "ourbit" ? "موجودی" : "موجودی (فقط از سرور امن)";
+      const balVal = document.createElement("strong");
+      balVal.className = "ex-bal-val";
+      balVal.setAttribute("dir", "ltr");
+      if (bal && Number.isFinite(bal.equityUsd)) {
+        balVal.textContent = fmtUSD2.format(bal.equityUsd);
+      } else {
+        balVal.textContent = "--";
+      }
+      balRow.append(balLbl, balVal);
+
+      const note = document.createElement("p");
+      note.className = "ex-note";
+      if (bal && bal.error) {
+        note.textContent = bal.error;
+        note.style.color = "var(--amber)";
+      } else if (meta && meta.noteFa) {
+        note.textContent = meta.noteFa;
+      } else {
+        note.textContent = def.defaultNote;
+      }
+
+      card.append(head, balRow, note);
+
+      if (def.id !== "ourbit") {
+        const actions = document.createElement("div");
+        actions.className = "ex-actions";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn btn-ghost btn-xs";
+        btn.textContent = "دریافت موجودی / Balance";
+        btn.disabled = !ok;
+        btn.addEventListener("click", () => fetchExchangeBalance(def.id));
+        actions.appendChild(btn);
+        card.appendChild(actions);
+      }
+
+      listEl.appendChild(card);
+    }
+  }
+
+  async function checkBackendHealth(showFeedback = false) {
+    const fb = $("backend-test-feedback");
+    if (!backendUrl) {
+      backendHealth = null;
+      backendLastError = "";
+      renderExchangeConnections();
+      renderAutopilotAndStats();
+      if (showFeedback && fb) {
+        fb.textContent = "ابتدا آدرس HTTPS سرور Worker را وارد کنید.";
+        fb.style.color = "var(--amber)";
+        fb.hidden = false;
+      }
+      return false;
+    }
+
+    try {
+      const t0 = performance.now();
+      const data = await fetchJSONWithTimeout(`${backendUrl}/health`, 8000);
+      if (!data || data.ok !== true) throw new Error("پاسخ نامعتبر از /health");
+      const ms = Math.round(performance.now() - t0);
+      backendHealth = data;
+      backendLastError = "";
+      if (data.emergencyStop) emergencyStopped = true;
+      renderExchangeConnections();
+      renderAutopilotAndStats();
+      if (showFeedback && fb) {
+        fb.textContent = `اتصال موفق (${ms}ms) · Stop=${data.emergencyStop ? "ON" : "OFF"} · TestnetOrder=${data.testnetOrderPassed ? "OK" : "NO"}`;
+        fb.style.color = "var(--green-soft)";
+        fb.hidden = false;
+      }
+      return true;
+    } catch (err) {
+      backendHealth = null;
+      backendLastError = err?.message || "Connection failed";
+      renderExchangeConnections();
+      renderAutopilotAndStats();
+      if (showFeedback && fb) {
+        fb.textContent = `خطا در اتصال به Backend: ${backendLastError}`;
+        fb.style.color = "var(--red-soft)";
+        fb.hidden = false;
+      }
+      return false;
+    }
+  }
+
+  async function fetchExchangeBalance(exchangeId) {
+    if (!backendUrl || !backendHealth?.ok || exchangeId === "ourbit") return;
+    try {
+      const data = await fetchJSONWithTimeout(`${backendUrl}/balance?exchange=${encodeURIComponent(exchangeId)}`, 9000);
+      if (!data?.ok) {
+        exchangeBalances[exchangeId] = { error: data?.error || "خطا در دریافت موجودی" };
+      } else {
+        exchangeBalances[exchangeId] = {
+          status: data.status,
+          mode: data.mode,
+          equityUsd: data.equityUsd,
+          availableUsd: data.availableUsd,
+          updatedAt: data.updatedAt,
+          error: "",
+        };
+      }
+    } catch (err) {
+      exchangeBalances[exchangeId] = { error: err?.message || "خطا در ارتباط با سرور امن" };
+    }
+    renderExchangeConnections();
+  }
+
+  async function refreshAllExchanges() {
+    const ok = await checkBackendHealth(false);
+    if (!ok) return;
+    for (const def of EXCHANGE_DEFS) {
+      if (def.id === "ourbit") continue;
+      if (backendHealth.exchanges?.[def.id]?.configured) {
+        await fetchExchangeBalance(def.id);
+      }
+    }
+  }
+
+  async function executeRealOrderViaBackend(symbol, sig) {
+    if (realApBusy || !backendUrl || !backendHealth?.ok) return;
+    realApBusy = true;
+    const statusEl = $("real-ap-status");
+    try {
+      const res = await fetch(`${backendUrl}/order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          exchange: "bybit",
+          mode: "real",
+          symbol,
+          side: sig.action,
+          entryPrice: sig.entry,
+          stopLoss: sig.sl,
+          takeProfit: sig.tp1,
+          riskPct: 0.5,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      lastSigKeyByMarket[`REAL:${symbol}`] = sig.candleKey;
+      saveJSON(KEYS.LAST_SIG_MAP, lastSigKeyByMarket);
+      if (statusEl) statusEl.textContent = `سفارش واقعی ${symbol} ${sig.action} ثبت شد (#${data.orderId || "-"})`;
+      playBeeps(5);
+      showGlobalBanner(sig.action === "BUY" ? "green" : "red", `سفارش واقعی ${symbol} ${sig.action}`, `SL ${fmtCoinPrice(sig.sl)} · Risk $${data.riskUsd ?? "-"}`);
+      logAlertEvent("trade", `REAL ${symbol} ${sig.action}`, `Order ${data.orderId || "-"} | SL ${fmtCoinPrice(sig.sl)}`);
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `خطای سفارش واقعی: ${err?.message || "unknown"}`;
+      playBeeps(5);
+      showGlobalBanner("red", "خطا در سفارش واقعی / Real Order Error", String(err?.message || "Failed"));
+      logAlertEvent("risk", `خطای REAL ${symbol}`, String(err?.message || "Failed"));
+    } finally {
+      realApBusy = false;
+    }
+  }
+
+  async function triggerGlobalEmergencyStop() {
+    apEnabledByMarket = {};
+    realApEnabled = false;
+    emergencyStopped = true;
+    saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
+    for (const sym of Object.keys(openTradesByMarket)) {
+      const p = marketState[sym]?.lastPrice;
+      closePaperTrade(sym, Number.isFinite(p) ? p : openTradesByMarket[sym].entry, "Emergency Stop", new Date());
+    }
+    if (backendUrl) {
+      try {
+        await fetch(`${backendUrl}/emergency-stop`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: true }),
+        });
+        if (backendHealth) backendHealth.emergencyStop = true;
+      } catch {
+        // Local emergency stop stays active even if network fails
+      }
+    }
+    playBeeps(5);
+    showGlobalBanner("red", "توقف فوری فعال شد / Emergency Stop", "تمام اتوپایلوت‌های مجازی و واقعی متوقف شدند.");
+    logAlertEvent("risk", "توقف فوری / Emergency Stop", "All autopilots stopped");
+    renderExchangeConnections();
+    renderAutopilotAndStats();
+  }
+
   function syncSettingsUI() {
     $("setting-risk").value = String(settings.riskPct);
     $("setting-daily-loss").value = String(settings.maxDailyLossPct);
@@ -2284,6 +2659,7 @@
     $("setting-lang").value = settings.lang;
     $("setting-clock").value = settings.clock24 ? "24" : "12";
     $("setting-sound").checked = settings.soundEnabled;
+    if ($("setting-backend-url")) $("setting-backend-url").value = backendUrl;
     $("toggle-signal-alert").checked = settings.signalAlerts;
     $("toggle-trade-alert").checked = settings.tradeAlerts;
     document.querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b.dataset.tf === settings.timeframe));
@@ -2390,6 +2766,7 @@
     });
     if (sub === "autopilot" || sub === "journal") renderAutopilotAndStats();
     if (sub === "risk") { renderAlertUI(); renderAlertHistory(); }
+    if (sub === "connect") renderExchangeConnections();
   }
 
   function switchTab(tab) {
@@ -2548,19 +2925,62 @@
       renderAutopilotAndStats();
     });
 
-    $("emergency-stop-btn").addEventListener("click", () => {
-      apEnabledByMarket = {};
-      emergencyStopped = true;
-      saveJSON(KEYS.AP_ENABLED_MAP, apEnabledByMarket);
-      for (const sym of Object.keys(openTradesByMarket)) {
-        const p = marketState[sym]?.lastPrice;
-        closePaperTrade(sym, Number.isFinite(p) ? p : openTradesByMarket[sym].entry, "Emergency Stop", new Date());
-      }
-      playBeeps(5);
-      showGlobalBanner("red", "توقف فوری فعال شد / Emergency Stop", "تمام اتوپایلوت‌ها خاموش شدند.");
-      logAlertEvent("risk", "توقف فوری / Emergency Stop", "All autopilots stopped");
-      renderAutopilotAndStats();
-    });
+    $("emergency-stop-btn").addEventListener("click", triggerGlobalEmergencyStop);
+    if ($("settings-emergency-stop-btn")) {
+      $("settings-emergency-stop-btn").addEventListener("click", triggerGlobalEmergencyStop);
+    }
+
+    // Backend connection controls (URL only — NEVER API keys!)
+    if ($("conn-refresh-all-btn")) {
+      $("conn-refresh-all-btn").addEventListener("click", refreshAllExchanges);
+    }
+    if ($("conn-goto-settings-btn")) {
+      $("conn-goto-settings-btn").addEventListener("click", () => { switchTab("profile"); switchProfileSub("settings"); });
+    }
+    if ($("test-backend-btn")) {
+      $("test-backend-btn").addEventListener("click", async () => {
+        const raw = String($("setting-backend-url").value || "").trim().replace(/\/+$/, "");
+        const fb = $("backend-test-feedback");
+        if (!isValidBackendUrl(raw)) {
+          fb.textContent = "آدرس نامعتبر! فقط آدرس HTTPS سرور Worker مجاز است (هرگز کلید API وارد نکنید).";
+          fb.style.color = "var(--red-soft)";
+          fb.hidden = false;
+          return;
+        }
+        backendUrl = raw;
+        saveJSON(KEYS.BACKEND_URL, backendUrl);
+        await checkBackendHealth(true);
+      });
+    }
+    if ($("clear-backend-btn")) {
+      $("clear-backend-btn").addEventListener("click", () => {
+        backendUrl = "";
+        backendHealth = null;
+        backendLastError = "";
+        exchangeBalances = {};
+        realApEnabled = false;
+        saveJSON(KEYS.BACKEND_URL, null);
+        if ($("setting-backend-url")) $("setting-backend-url").value = "";
+        const fb = $("backend-test-feedback");
+        if (fb) { fb.textContent = "آدرس سرور حذف شد."; fb.style.color = "var(--ink-muted)"; fb.hidden = false; }
+        renderExchangeConnections();
+        renderAutopilotAndStats();
+      });
+    }
+    if ($("real-ap-toggle")) {
+      $("real-ap-toggle").addEventListener("click", () => {
+        const ok = backendHealth?.ok && backendHealth?.testnetOrderPassed && backendHealth?.realTradingEnabled && getAllClosedTrades().length >= REAL_MODE_REQUIRED_TRADES;
+        if (!ok) {
+          realApEnabled = false;
+          showGlobalBanner("red", "حالت واقعی قفل است", "ابتدا هر ۳ شرط امنیتی باید تکمیل شوند.");
+          renderAutopilotAndStats();
+          return;
+        }
+        realApEnabled = !realApEnabled;
+        if (realApEnabled) emergencyStopped = false;
+        renderAutopilotAndStats();
+      });
+    }
 
     // Risk calc
     ["calc-balance", "calc-risk", "calc-entry", "calc-sl"].forEach((id) => {
@@ -2698,7 +3118,9 @@
   renderAlertHistory();
   renderSignalTab(evaluateSignal(activeMarket, NaN));
   renderMainChart();
+  renderExchangeConnections();
   renderAutopilotAndStats();
+  if (backendUrl) checkBackendHealth(false);
   switchTab("home");
   startClock();
 

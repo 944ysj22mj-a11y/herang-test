@@ -1,0 +1,12 @@
+{
+  "name": "herang-trade-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure Cloudflare Worker proxy backend for Herang Trade (Bybit, Toobit, MEXC, BingX, Ourbit). Zero API keys in frontend.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test tests/worker.test.mjs"
+  }
+}

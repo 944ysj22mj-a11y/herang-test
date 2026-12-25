@@ -1,0 +1,34 @@
+name = "herang-trade-backend"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Restrict browser CORS to your GitHub Pages origin
+ALLOWED_ORIGIN = "https://944ysj22mj-a11y.github.io"
+# Safety interlocks (keep ALLOW_REAL_TRADING = "false" until Testnet & 30 paper trades pass!)
+ALLOW_REAL_TRADING = "false"
+EMERGENCY_STOP = "false"
+MAX_RISK_PCT = "0.5"
+DAILY_LOSS_LIMIT_PCT = "2.0"
+BINGX_USE_VST = "false"
+
+# Optional free Cloudflare KV namespace for persistent emergency stop & daily loss state across isolates:
+# 1. Run: npx wrangler kv namespace create HERANG_STATE
+# 2. Uncomment below and paste your namespace id:
+# [[kv_namespaces]]
+# binding = "HERANG_STATE"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+# NEVER put API keys or secrets in this file!
+# Add them ONLY via `npx wrangler secret put ...` or Cloudflare Dashboard -> Settings -> Variables and Secrets:
+#   BYBIT_TESTNET_API_KEY
+#   BYBIT_TESTNET_API_SECRET
+#   BYBIT_API_KEY
+#   BYBIT_API_SECRET
+#   TOOBIT_API_KEY
+#   TOOBIT_API_SECRET
+#   MEXC_API_KEY
+#   MEXC_API_SECRET
+#   BINGX_API_KEY
+#   BINGX_API_SECRET
+#   HERANG_ACCESS_TOKEN (optional shared header token if you add extra protection)

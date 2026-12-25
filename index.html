@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -580,12 +580,37 @@
 
           <div class="mode-panel" id="mode-real" hidden>
             <div class="card lock-card" id="real-mode-card">
-              <div class="lock-icon" aria-hidden="true">🔒</div>
+              <div class="lock-icon" id="real-lock-icon" aria-hidden="true">🔒</div>
               <h2 class="lock-title" id="real-mode-title">حالت واقعی قفل است / Real Mode Locked</h2>
-              <p class="lock-reason" id="real-mode-reason">حالت واقعی تا ثبت حداقل <strong>۳۰ معامله بسته‌شده واقعی در حساب مجازی (Paper)</strong> قفل می‌ماند.</p>
+              <p class="lock-reason" id="real-mode-reason">حالت واقعی تا تکمیل هر <strong>۳ شرط امنیتی</strong> قفل می‌ماند:</p>
+              <div class="real-checklist" id="real-checklist">
+                <div class="real-check-row" id="chk-backend">
+                  <span class="chk-icon" aria-hidden="true">❌</span>
+                  <span class="chk-text">سلامت سرور امن Cloudflare Backend (<code dir="ltr">/health</code>)</span>
+                </div>
+                <div class="real-check-row" id="chk-testnet">
+                  <span class="chk-icon" aria-hidden="true">❌</span>
+                  <span class="chk-text">موفقیت حداقل ۱ سفارش تستی در Bybit Testnet</span>
+                </div>
+                <div class="real-check-row" id="chk-paper30">
+                  <span class="chk-icon" aria-hidden="true">❌</span>
+                  <span class="chk-text">حداقل ۳۰ معامله بسته‌شده واقعی در حساب مجازی (Paper)</span>
+                </div>
+              </div>
               <div class="lock-progress-wrap">
                 <div class="lock-progress-head" dir="ltr"><span>Paper Progress</span><strong id="real-progress-text">0 / 30</strong></div>
                 <div class="lock-progress-track"><div class="lock-progress-fill" id="real-progress-fill" style="width:0%"></div></div>
+              </div>
+              <div class="real-autopilot-box" id="real-autopilot-box" hidden>
+                <div class="card-head">
+                  <span class="card-title">اتوپایلوت واقعی (Bybit via Backend)</span>
+                  <button type="button" class="ap-switch" id="real-ap-toggle" role="switch" aria-checked="false" aria-label="Toggle Real Autopilot">
+                    <span class="ap-switch-track" aria-hidden="true"><span class="ap-switch-thumb"></span></span>
+                    <span class="ap-switch-label" id="real-ap-toggle-label">OFF</span>
+                  </button>
+                </div>
+                <p class="disclaimer-xs">سقف: ۱ معامله باز • ریسک ۰.۵٪ • SL اجباری • توقف با سقف ضرر روزانه • ارسال فقط از طریق سرور امن</p>
+                <p class="mono-xs center muted" id="real-ap-status">آماده اتصال به Backend</p>
               </div>
               <button type="button" class="btn btn-gold-outline btn-full" id="goto-connect-btn">صفحه اتصال واقعی / Real Connection</button>
             </div>
@@ -597,43 +622,60 @@
           <div class="card security-card">
             <div class="card-head">
               <span class="card-title">صفحه اتصال واقعی / Real Connection</span>
-              <span class="backend-pill">Bybit API</span>
+              <span class="backend-pill" id="conn-backend-badge">5 Exchanges</span>
             </div>
             <div class="secure-notice">
-              <p class="secure-notice-title">آماده‌سازی سرور امن / Secure server setup needed</p>
-              <p class="secure-notice-desc">هیچ فیلد واردکردن کلید API در این اپلیکیشن وجود ندارد. کلیدها و Secret هرگز در مرورگر، localStorage یا GitHub ذخیره نمی‌شوند.</p>
+              <p class="secure-notice-title">هیچ کلید API در اپلیکیشن وجود ندارد</p>
+              <p class="secure-notice-desc">کلیدها و Secret فقط در <strong>Cloudflare Worker Secrets</strong> نگهداری می‌شوند. این صفحه فقط وضعیت و موجودی دریافت‌شده از سرور امن شما را نمایش می‌دهد.</p>
             </div>
             <div class="backend-status-box">
               <div class="backend-row">
-                <span class="backend-lbl">وضعیت سرور امن</span>
-                <strong class="amber backend-val" dir="ltr">NOT CONNECTED</strong>
+                <span class="backend-lbl">وضعیت سرور امن (Backend)</span>
+                <strong class="amber backend-val" id="conn-server-status" dir="ltr">NOT CONNECTED</strong>
+              </div>
+              <div class="backend-row">
+                <span class="backend-lbl">آدرس سرور ثبت‌شده</span>
+                <strong class="mono-xs backend-val muted" id="conn-server-url" dir="ltr">تنظیم نشده (در تب تنظیمات)</strong>
               </div>
               <div class="backend-row">
                 <span class="backend-lbl">ذخیره کلید در مرورگر</span>
                 <strong class="green backend-val" dir="ltr">DISABLED (SAFE)</strong>
               </div>
-              <div class="backend-row">
-                <span class="backend-lbl">متغیرهای موردنیاز سرور</span>
-                <strong class="mono-xs backend-val" dir="ltr">BYBIT_API_KEY / SECRET</strong>
-              </div>
             </div>
-            <div class="steps-box">
-              <h3 class="steps-title">راهنمای اتصال واقعی (گام‌به‌گام):</h3>
-              <ol class="fa-steps" dir="rtl">
-                <li>
-                  <div class="step-head">مرحله ۱ — ساخت کلید API در Bybit</div>
-                  <div class="step-body">وارد بخش API Management در حساب Bybit شوید. فقط دسترسی <strong>Trade (معامله)</strong> را فعال کنید، گزینه <strong>Withdraw (برداشت) را خاموش</strong> بگذارید و <strong>IP Restriction (محدودیت IP) را روشن</strong> نمایید.</div>
-                </li>
-                <li>
-                  <div class="step-head">مرحله ۲ — محل نگهداری کلیدها</div>
-                  <div class="step-body">کلیدها فقط داخل <strong>سرور امن Backend</strong> (فایل محیطی سرور) ذخیره می‌شوند. هرگز کلید API یا Secret را در این اپلیکیشن، مرورگر یا GitHub قرار ندهید.</div>
-                </li>
-                <li>
-                  <div class="step-head">مرحله ۳ — تست قبل از پول واقعی</div>
-                  <div class="step-body">ابتدا تمام استراتژی‌ها را روی <strong>Testnet</strong> بررسی کنید. فعال‌سازی حالت <strong>Real</strong> فقط پس از ثبت حداقل <strong>۳۰ معامله بسته‌شده واقعی در حساب مجازی (Paper)</strong> مجاز است.</div>
-                </li>
-              </ol>
+            <div class="conn-actions-row">
+              <button type="button" class="btn btn-gold-outline btn-sm" id="conn-refresh-all-btn">بروزرسانی وضعیت و موجودی</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="conn-goto-settings-btn">تنظیم آدرس Backend</button>
             </div>
+          </div>
+
+          <div class="exchange-cards-list" id="exchange-cards-list"></div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">راهنمای ساخت کلید API برای هر صرافی</span>
+            </div>
+            <ol class="fa-steps" dir="rtl">
+              <li>
+                <div class="step-head">۱. Bybit (کامل — Testnet و Real)</div>
+                <div class="step-body">ابتدا در <strong>testnet.bybit.com</strong> کلید تست‌نت بسازید. دسترسی <strong>Trade ON</strong>، برداشت <strong>Withdraw OFF</strong> و در صورت امکان <strong>IP Restriction ON</strong>. کلیدها را با نام <code dir="ltr">BYBIT_TESTNET_API_KEY</code> و <code dir="ltr">BYBIT_TESTNET_API_SECRET</code> فقط در Cloudflare Secrets قرار دهید.</div>
+              </li>
+              <li>
+                <div class="step-head">۲. Toobit (فقط موجودی / Read-Only)</div>
+                <div class="step-body">توبیت محیط Testnet اختصاصی ندارد. در API Management کلید با دسترسی <strong>Read-Only</strong> بسازید (<strong>Withdraw OFF</strong> و IP Restriction روشن در صورت نیاز). کلیدها: <code dir="ltr">TOOBIT_API_KEY</code> / <code dir="ltr">TOOBIT_API_SECRET</code>.</div>
+              </li>
+              <li>
+                <div class="step-head">۳. MEXC (فقط موجودی Spot / Read-Only)</div>
+                <div class="step-body">MEXC برای Spot v3 تست‌نت عمومی ندارد. فعلاً کلید با دسترسی <strong>Spot Read-Only</strong> بسازید (<strong>Withdraw OFF</strong>، IP Restriction روشن). کلیدها: <code dir="ltr">MEXC_API_KEY</code> / <code dir="ltr">MEXC_API_SECRET</code>.</div>
+              </li>
+              <li>
+                <div class="step-head">۴. BingX (فقط موجودی Swap / دمو VST)</div>
+                <div class="step-body">BingX از دمو <strong>VST</strong> برای فیوچرز USDT-M پشتیبانی می‌کند. فعلاً کلید با <strong>Read-Only</strong> (<strong>Withdraw OFF</strong> و IP Whitelist روشن) بسازید. کلیدها: <code dir="ltr">BINGX_API_KEY</code> / <code dir="ltr">BINGX_API_SECRET</code>.</div>
+              </li>
+              <li>
+                <div class="step-head">۵. Ourbit (غیرفعال صادقانه)</div>
+                <div class="step-body">مستندات عمومی رسمی REST API و محیط Testnet برای Ourbit تأیید نشده است. هیچ اتصال جعلی ساخته نمی‌شود و تا زمان انتشار مستندات رسمی غیرفعال باقی می‌ماند.</div>
+              </li>
+            </ol>
           </div>
         </div>
 
@@ -751,6 +793,31 @@
             </div>
           </div>
 
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">سرور امن (Cloudflare Worker)</span>
+              <span class="backend-pill" id="settings-backend-pill">Offline</span>
+            </div>
+            <p class="disclaimer-xs">فقط آدرس HTTPS سرور Worker را وارد کنید — <strong>هرگز کلید API یا Secret وارد نکنید</strong>.</p>
+            <div class="form-stack">
+              <label class="field">
+                <span>آدرس سرور / Backend URL</span>
+                <input id="setting-backend-url" type="url" inputmode="url" placeholder="https://herang-trade-backend.your-name.workers.dev" dir="ltr" autocomplete="off" />
+              </label>
+              <div class="conn-actions-row">
+                <button type="button" class="btn btn-gold-outline btn-sm" id="test-backend-btn">تست اتصال / Test Connection</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="clear-backend-btn">حذف آدرس</button>
+              </div>
+              <p class="inline-feedback" id="backend-test-feedback" role="status" aria-live="polite" hidden></p>
+            </div>
+          </div>
+
+          <div class="card danger-zone">
+            <span class="card-title red">توقف فوری / Emergency Stop</span>
+            <p class="disclaimer-xs">تمام اتوپایلوت‌های مجازی و واقعی را خاموش می‌کند و در صورت اتصال Backend، فلگ توقف فوری سرور را فعال می‌کند.</p>
+            <button type="button" class="btn btn-emergency btn-full" id="settings-emergency-stop-btn">توقف فوری همه سفارش‌ها / Emergency Stop</button>
+          </div>
+
           <div class="card danger-zone">
             <span class="card-title red">ریست حساب مجازی / Reset Paper</span>
             <p class="disclaimer-xs">موجودی به $360 برمی‌گردد و تاریخچه تمام بازارها پاک می‌شود. حالت واقعی همچنان قفل می‌ماند.</p>
@@ -793,6 +860,6 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=10" defer></script>
+  <script src="./app.js?v=11" defer></script>
 </body>
 </html>
