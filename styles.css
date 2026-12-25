@@ -4111,3 +4111,9 @@ main,
   text-align: left;
   word-break: break-all;
 }
+
+/* v16: ensure [hidden] ALWAYS beats !important display rules on market selector */
+.market-selector-bar[hidden],
+.market-selector-bar .mkt-pill[hidden] {
+  display: none !important;
+}

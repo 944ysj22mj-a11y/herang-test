@@ -1982,7 +1982,7 @@
       return a.rank - b.rank;
     });
 
-    $("top50-source").textContent = top50Coins.length < 50 ? `${top50Source} · ${top50Coins.length} ارز ≥ $10M` : top50Source;
+    $("top50-source").textContent = top50Coins.length < 50 ? `${top50Source} · ${top50Coins.length} coins ≥ $10M` : top50Source;
     if (top50LastUpdated) $("top50-updated").textContent = formatDubaiTime(top50LastUpdated);
 
     ul.textContent = "";
