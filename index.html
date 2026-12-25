@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <div class="paper-grain" aria-hidden="true"></div>
@@ -33,6 +33,16 @@
         <span id="format-label">24H</span>
       </button>
     </header>
+
+    <section class="alert-banner" id="alert-banner" role="alert" aria-live="assertive" hidden>
+      <div class="alert-banner-content">
+        <p class="alert-banner-title">آلارم قیمت فعال شد / Price Alert Triggered</p>
+        <p class="alert-banner-detail" id="alert-banner-detail" dir="ltr"></p>
+      </div>
+      <button type="button" class="alert-banner-dismiss" id="alert-banner-dismiss" aria-label="Dismiss alert banner">
+        <span lang="fa">بستن</span> / <span lang="en" dir="ltr">Dismiss</span>
+      </button>
+    </section>
 
     <section class="hero" aria-labelledby="page-title">
       <h1 id="page-title" class="title-fa" lang="fa">هرنگ</h1>
@@ -67,12 +77,16 @@
         <span class="gold-pair" dir="ltr">XAU/USD</span>
       </div>
 
+      <div class="market-status-row" id="market-status-row" hidden>
+        <span class="market-badge checking" id="market-badge">در حال بررسی وضعیت بازار… · Checking market</span>
+      </div>
+
       <div class="gold-body" id="gold-body">
         <p class="gold-loading" id="gold-loading">در حال دریافت قیمت… · Loading…</p>
 
         <div class="gold-price-wrap" id="gold-price-wrap" hidden>
           <p class="gold-price" id="gold-price" dir="ltr"></p>
-          <p class="gold-change neutral" id="gold-change" dir="ltr"></p>
+          <p class="gold-change neutral" id="gold-change" dir="rtl"></p>
         </div>
 
         <div class="gold-error-wrap" id="gold-error-wrap" role="alert" hidden>
@@ -84,6 +98,87 @@
       <div class="gold-meta" id="gold-meta" hidden>
         <span class="gold-meta-label">آخرین به‌روزرسانی · Updated</span>
         <span class="gold-updated-time" id="gold-updated-time" dir="ltr">--:--:--</span>
+      </div>
+    </section>
+
+    <section class="alert-section" id="alert-section" aria-label="Gold Price Alert">
+      <div class="alert-header">
+        <h2 class="alert-title">
+          <span lang="fa">آلارم قیمت طلا</span>
+          <span class="gold-divider" aria-hidden="true">/</span>
+          <span lang="en" dir="ltr">Price Alert</span>
+        </h2>
+        <span class="alert-status-pill off" id="alert-status-pill">غیرفعال · Off</span>
+      </div>
+
+      <form class="alert-form" id="alert-form" novalidate>
+        <div class="alert-input-group">
+          <label class="alert-label" for="alert-target-input">
+            <span lang="fa">قیمت هدف (دلار)</span>
+            <span lang="en" dir="ltr">Target Price (USD)</span>
+          </label>
+          <input
+            id="alert-target-input"
+            class="alert-input"
+            type="number"
+            inputmode="decimal"
+            step="0.01"
+            min="0.01"
+            placeholder="3650.00"
+            dir="ltr"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="direction-toggle" role="group" aria-label="Alert direction">
+          <button
+            type="button"
+            class="dir-btn active"
+            id="dir-above-btn"
+            data-direction="above"
+            aria-pressed="true"
+          >
+            <span lang="fa">بالاتر از</span> / <span lang="en" dir="ltr">Above</span>
+          </button>
+          <button
+            type="button"
+            class="dir-btn"
+            id="dir-below-btn"
+            data-direction="below"
+            aria-pressed="false"
+          >
+            <span lang="fa">پایین‌تر از</span> / <span lang="en" dir="ltr">Below</span>
+          </button>
+        </div>
+
+        <p class="alert-validation" id="alert-validation" role="alert" hidden></p>
+
+        <button type="submit" class="alert-enable-btn" id="enable-alert-btn">
+          <span lang="fa">فعال کردن آلارم</span>
+          <span class="btn-divider" aria-hidden="true">/</span>
+          <span lang="en" dir="ltr">Enable Alert</span>
+        </button>
+      </form>
+
+      <div class="active-alert-panel" id="active-alert-panel" hidden>
+        <div class="active-alert-summary">
+          <p class="active-alert-condition" id="active-alert-condition"></p>
+          <p class="active-alert-sub" id="active-alert-sub"></p>
+        </div>
+        <button type="button" class="alert-delete-btn" id="delete-alert-btn">
+          <span lang="fa">حذف آلارم</span>
+          <span class="gold-divider" aria-hidden="true">/</span>
+          <span lang="en" dir="ltr">Delete Alert</span>
+        </button>
+      </div>
+
+      <div class="sound-test-row">
+        <button type="button" class="test-sound-btn" id="test-sound-btn">
+          <span lang="fa">تست صدا</span>
+          <span class="gold-divider" aria-hidden="true">/</span>
+          <span lang="en" dir="ltr">Test Sound</span>
+        </button>
+        <p class="sound-feedback" id="sound-feedback" role="status" aria-live="polite" hidden></p>
       </div>
     </section>
 
@@ -114,6 +209,6 @@
     </footer>
   </main>
 
-  <script src="./app.js?v=2" defer></script>
+  <script src="./app.js?v=3" defer></script>
 </body>
 </html>

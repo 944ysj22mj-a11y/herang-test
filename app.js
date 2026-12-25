@@ -5,8 +5,10 @@
   const GOLD_API_URL = "https://api.gold-api.com/price/XAU";
   const GOLD_POLL_INTERVAL_MS = 10000;
   const GOLD_FETCH_TIMEOUT_MS = 8000;
+  const MARKET_CLOSED_UNCHANGED_FETCHES = 3;
   const STORAGE_KEY_FORMAT = "herang_clock_format";
   const STORAGE_KEY_RECORD = "herang_last_record";
+  const STORAGE_KEY_ALERT = "herang_price_alert";
 
   const hoursEl = document.getElementById("clock-hours");
   const minutesEl = document.getElementById("clock-minutes");
@@ -30,6 +32,24 @@
   const goldErrorWrapEl = document.getElementById("gold-error-wrap");
   const goldMetaEl = document.getElementById("gold-meta");
   const goldUpdatedTimeEl = document.getElementById("gold-updated-time");
+  const marketStatusRowEl = document.getElementById("market-status-row");
+  const marketBadgeEl = document.getElementById("market-badge");
+
+  const alertBannerEl = document.getElementById("alert-banner");
+  const alertBannerDetailEl = document.getElementById("alert-banner-detail");
+  const alertBannerDismissBtn = document.getElementById("alert-banner-dismiss");
+  const alertStatusPillEl = document.getElementById("alert-status-pill");
+  const alertFormEl = document.getElementById("alert-form");
+  const alertTargetInputEl = document.getElementById("alert-target-input");
+  const dirAboveBtn = document.getElementById("dir-above-btn");
+  const dirBelowBtn = document.getElementById("dir-below-btn");
+  const alertValidationEl = document.getElementById("alert-validation");
+  const activeAlertPanelEl = document.getElementById("active-alert-panel");
+  const activeAlertConditionEl = document.getElementById("active-alert-condition");
+  const activeAlertSubEl = document.getElementById("active-alert-sub");
+  const deleteAlertBtn = document.getElementById("delete-alert-btn");
+  const testSoundBtn = document.getElementById("test-sound-btn");
+  const soundFeedbackEl = document.getElementById("sound-feedback");
 
   let use24Hour = true;
   let lastDateKey = "";
@@ -38,9 +58,16 @@
 
   let previousGoldPrice = null;
   let lastGoldFetchedAt = null;
+  let unchangedFetchCount = 0;
+  let marketStatus = "unknown"; // "unknown" | "checking" | "open" | "closed"
   let goldPollTimer = null;
   let goldFlashTimer = null;
   let isFetchingGold = false;
+
+  let selectedDirection = "above";
+  let currentAlert = null;
+  let soundFeedbackTimer = null;
+  let audioCtx = null;
 
   try {
     const savedFormat = localStorage.getItem(STORAGE_KEY_FORMAT);
@@ -259,6 +286,239 @@
     }
   }
 
+  function renderMarketStatus() {
+    if (marketStatus === "unknown") {
+      marketStatusRowEl.hidden = true;
+      return;
+    }
+
+    marketStatusRowEl.hidden = false;
+    marketBadgeEl.classList.remove("open", "closed", "checking");
+
+    if (marketStatus === "open") {
+      marketBadgeEl.classList.add("open");
+      marketBadgeEl.textContent = "بازار باز است / Market Open";
+    } else if (marketStatus === "closed") {
+      marketBadgeEl.classList.add("closed");
+      marketBadgeEl.textContent = "بازار بسته است / Market Closed";
+    } else {
+      marketBadgeEl.classList.add("checking");
+      marketBadgeEl.textContent = `در حال بررسی بازار… · Checking (${unchangedFetchCount}/${MARKET_CLOSED_UNCHANGED_FETCHES})`;
+    }
+  }
+
+  function ensureAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+
+  function triggerAlertVibration() {
+    if (navigator.vibrate) {
+      try {
+        navigator.vibrate([240, 120, 240, 120, 240, 120, 240, 120, 240]);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+
+  function playAlertBeeps() {
+    triggerAlertVibration();
+    const ctx = ensureAudioContext();
+    if (!ctx) return false;
+
+    try {
+      const now = ctx.currentTime + 0.03;
+      const beepCount = 5;
+      const beepDuration = 0.22;
+      const beepGap = 0.16;
+
+      for (let i = 0; i < beepCount; i += 1) {
+        const start = now + i * (beepDuration + beepGap);
+        const end = start + beepDuration;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 988, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.75, start + 0.02);
+        gain.gain.setValueAtTime(0.75, end - 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, end);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(start);
+        osc.stop(end + 0.02);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function loadSavedAlert() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_ALERT);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.target === "number" &&
+        Number.isFinite(parsed.target) &&
+        parsed.target > 0 &&
+        (parsed.direction === "above" || parsed.direction === "below")
+      ) {
+        return {
+          target: parsed.target,
+          direction: parsed.direction,
+          createdAt: typeof parsed.createdAt === "string" ? parsed.createdAt : null,
+          triggered: Boolean(parsed.triggered),
+          triggeredAt: typeof parsed.triggeredAt === "string" ? parsed.triggeredAt : null,
+          triggeredPrice:
+            typeof parsed.triggeredPrice === "number" && Number.isFinite(parsed.triggeredPrice)
+              ? parsed.triggeredPrice
+              : null,
+        };
+      }
+    } catch {
+      // Ignore corrupt or blocked storage
+    }
+    return null;
+  }
+
+  function saveAlert(alert) {
+    currentAlert = alert;
+    try {
+      if (alert) {
+        localStorage.setItem(STORAGE_KEY_ALERT, JSON.stringify(alert));
+      } else {
+        localStorage.removeItem(STORAGE_KEY_ALERT);
+      }
+    } catch {
+      // Storage unavailable
+    }
+  }
+
+  function setDirectionUI(direction) {
+    selectedDirection = direction;
+    const isAbove = direction === "above";
+    dirAboveBtn.classList.toggle("active", isAbove);
+    dirAboveBtn.setAttribute("aria-pressed", String(isAbove));
+    dirBelowBtn.classList.toggle("active", !isAbove);
+    dirBelowBtn.setAttribute("aria-pressed", String(!isAbove));
+  }
+
+  function showAlertBanner(alert) {
+    if (!alert || !alert.triggered) {
+      alertBannerEl.hidden = true;
+      return;
+    }
+    alertBannerEl.classList.remove("above", "below");
+    alertBannerEl.classList.add(alert.direction);
+
+    const op = alert.direction === "above" ? "≥" : "≤";
+    const trigPriceText =
+      alert.triggeredPrice !== null ? usdPriceFormatter.format(alert.triggeredPrice) : "—";
+    const targetText = usdPriceFormatter.format(alert.target);
+    const timeText = alert.triggeredAt ? formatDubaiShortTime(new Date(alert.triggeredAt)) : "";
+
+    alertBannerDetailEl.textContent = `XAU/USD ${trigPriceText} ${op} ${targetText}${timeText ? ` · ${timeText} (Dubai)` : ""}`;
+    alertBannerEl.hidden = false;
+  }
+
+  function renderAlertUI() {
+    alertStatusPillEl.classList.remove("off", "active", "triggered-above", "triggered-below");
+
+    if (!currentAlert) {
+      alertStatusPillEl.classList.add("off");
+      alertStatusPillEl.textContent = "غیرفعال · Off";
+      alertFormEl.hidden = false;
+      activeAlertPanelEl.hidden = true;
+      alertBannerEl.hidden = true;
+      return;
+    }
+
+    alertFormEl.hidden = true;
+    activeAlertPanelEl.hidden = false;
+    alertValidationEl.hidden = true;
+
+    const dirLabel =
+      currentAlert.direction === "above" ? "بالاتر از / Above" : "پایین‌تر از / Below";
+    activeAlertConditionEl.textContent = `${dirLabel} ${usdPriceFormatter.format(currentAlert.target)}`;
+
+    activeAlertSubEl.classList.remove("triggered-above", "triggered-below");
+    if (currentAlert.triggered) {
+      const trigClass =
+        currentAlert.direction === "above" ? "triggered-above" : "triggered-below";
+      alertStatusPillEl.classList.add(trigClass);
+      alertStatusPillEl.textContent = "فعال شد · Triggered";
+      activeAlertSubEl.classList.add(trigClass);
+
+      const trigPrice =
+        currentAlert.triggeredPrice !== null
+          ? usdPriceFormatter.format(currentAlert.triggeredPrice)
+          : "";
+      const trigTime = currentAlert.triggeredAt
+        ? formatDubaiShortTime(new Date(currentAlert.triggeredAt))
+        : "";
+      activeAlertSubEl.textContent = trigTime
+        ? `آلارم قیمت فعال شد در ${trigPrice} · ${trigTime} (Dubai)`
+        : `آلارم قیمت فعال شد · Triggered`;
+    } else {
+      alertStatusPillEl.classList.add("active");
+      alertStatusPillEl.textContent = "فعال · Active";
+      activeAlertSubEl.textContent = "در حال بررسی هر ۱۰ ثانیه · Monitoring every 10s";
+    }
+  }
+
+  function checkPriceAlert(price, fetchedAt) {
+    if (!currentAlert || currentAlert.triggered) return;
+
+    const crossed =
+      currentAlert.direction === "above"
+        ? price >= currentAlert.target
+        : price <= currentAlert.target;
+
+    if (crossed) {
+      const triggeredAlert = {
+        ...currentAlert,
+        triggered: true,
+        triggeredAt: fetchedAt.toISOString(),
+        triggeredPrice: price,
+      };
+      saveAlert(triggeredAlert);
+      renderAlertUI();
+      showAlertBanner(triggeredAlert);
+      playAlertBeeps();
+    }
+  }
+
+  function showSoundFeedback(message) {
+    soundFeedbackEl.textContent = message;
+    soundFeedbackEl.hidden = false;
+    if (soundFeedbackTimer !== null) clearTimeout(soundFeedbackTimer);
+    soundFeedbackTimer = setTimeout(() => {
+      soundFeedbackEl.hidden = true;
+    }, 3000);
+  }
+
   function renderGoldSuccess(price, fetchedAt) {
     goldLoadingEl.hidden = true;
     goldErrorWrapEl.hidden = true;
@@ -269,6 +529,8 @@
 
     goldChangeEl.classList.remove("up", "down", "neutral");
     if (previousGoldPrice === null) {
+      unchangedFetchCount = 1;
+      marketStatus = "checking";
       goldChangeEl.classList.add("neutral");
       goldChangeEl.setAttribute("dir", "rtl");
       goldChangeEl.textContent = "اولین دریافت · Initial fetch";
@@ -278,16 +540,22 @@
       const pct = previousGoldPrice !== 0 ? (delta / previousGoldPrice) * 100 : 0;
 
       if (delta > 0) {
+        unchangedFetchCount = 0;
+        marketStatus = "open";
         goldChangeEl.classList.add("up");
         goldChangeEl.setAttribute("dir", "ltr");
         goldChangeEl.textContent = `▲ +${formatDeltaAmount(Math.abs(delta))} (+${Math.abs(pct).toFixed(2)}%)`;
         flashGoldPrice("up");
       } else if (delta < 0) {
+        unchangedFetchCount = 0;
+        marketStatus = "open";
         goldChangeEl.classList.add("down");
         goldChangeEl.setAttribute("dir", "ltr");
         goldChangeEl.textContent = `▼ -${formatDeltaAmount(Math.abs(delta))} (-${Math.abs(pct).toFixed(2)}%)`;
         flashGoldPrice("down");
       } else {
+        unchangedFetchCount += 1;
+        marketStatus = unchangedFetchCount >= MARKET_CLOSED_UNCHANGED_FETCHES ? "closed" : "checking";
         goldChangeEl.classList.add("neutral");
         goldChangeEl.setAttribute("dir", "rtl");
         goldChangeEl.textContent = "بدون تغییر · No change";
@@ -298,16 +566,21 @@
     previousGoldPrice = price;
     lastGoldFetchedAt = fetchedAt;
     updateGoldUpdatedTime();
+    renderMarketStatus();
+    checkPriceAlert(price, fetchedAt);
   }
 
   function renderGoldError() {
     previousGoldPrice = null;
     lastGoldFetchedAt = null;
+    unchangedFetchCount = 0;
+    marketStatus = "unknown";
     goldPriceEl.textContent = "";
     goldChangeEl.textContent = "";
     goldLoadingEl.hidden = true;
     goldPriceWrapEl.hidden = true;
     goldMetaEl.hidden = true;
+    marketStatusRowEl.hidden = true;
     goldErrorWrapEl.hidden = false;
   }
 
@@ -349,6 +622,58 @@
     goldPollTimer = setInterval(fetchGoldPrice, GOLD_POLL_INTERVAL_MS);
   }
 
+  dirAboveBtn.addEventListener("click", () => setDirectionUI("above"));
+  dirBelowBtn.addEventListener("click", () => setDirectionUI("below"));
+
+  alertFormEl.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const rawValue = alertTargetInputEl.value.trim();
+    const numericTarget = Number.parseFloat(rawValue);
+
+    if (!rawValue || !Number.isFinite(numericTarget) || numericTarget <= 0) {
+      alertValidationEl.textContent = "لطفاً قیمت معتبر وارد کنید · Enter a valid price";
+      alertValidationEl.hidden = false;
+      alertTargetInputEl.focus();
+      return;
+    }
+
+    // Unlock audio context during user gesture for iOS Safari
+    ensureAudioContext();
+    alertValidationEl.hidden = true;
+
+    const nextAlert = {
+      target: Math.round(numericTarget * 100) / 100,
+      direction: selectedDirection,
+      createdAt: new Date().toISOString(),
+      triggered: false,
+      triggeredAt: null,
+      triggeredPrice: null,
+    };
+
+    saveAlert(nextAlert);
+    alertBannerEl.hidden = true;
+    alertTargetInputEl.value = "";
+    renderAlertUI();
+  });
+
+  deleteAlertBtn.addEventListener("click", () => {
+    saveAlert(null);
+    renderAlertUI();
+  });
+
+  alertBannerDismissBtn.addEventListener("click", () => {
+    alertBannerEl.hidden = true;
+  });
+
+  testSoundBtn.addEventListener("click", () => {
+    const played = playAlertBeeps();
+    if (played) {
+      showSoundFeedback("پخش ۵ بوق تست و ویبره · Playing 5 beeps & vibrate");
+    } else {
+      showSoundFeedback("تست صدا و ویبره ارسال شد · Sound & vibration test sent");
+    }
+  });
+
   formatToggleBtn.addEventListener("click", () => {
     use24Hour = !use24Hour;
     try {
@@ -359,6 +684,10 @@
     updateFormatUI();
     renderClock();
     updateGoldUpdatedTime();
+    renderAlertUI();
+    if (currentAlert && currentAlert.triggered && !alertBannerEl.hidden) {
+      showAlertBanner(currentAlert);
+    }
   });
 
   captureBtn.addEventListener("click", async () => {
@@ -394,6 +723,9 @@
     }
   });
 
+  currentAlert = loadSavedAlert();
+  setDirectionUI("above");
+  renderAlertUI();
   updateFormatUI();
   renderRecord(loadSavedRecord());
   scheduleNextTick();
