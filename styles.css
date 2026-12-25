@@ -5,37 +5,37 @@
   --surface-2: #191d25;
   --line: #252a35;
   --line-soft: #1d212b;
-  --ink: #f4f1e8;
-  --ink-muted: #a6aab5;
-  --ink-soft: #727786;
+  --ink: #ffffff;
+  --ink-muted: #d8e0ff;
+  --ink-soft: #c7d2fe;
 
-  --gold: #d4af37;
-  --gold-bright: #e6c65c;
-  --gold-dim: rgba(212, 175, 55, 0.14);
-  --gold-border: rgba(212, 175, 55, 0.34);
+  --gold: #e0bd48;
+  --gold-bright: #f7dc7a;
+  --gold-dim: rgba(224, 189, 72, 0.18);
+  --gold-border: rgba(247, 220, 122, 0.48);
 
   --green: #22c55e;
-  --green-soft: #34d399;
-  --green-dim: rgba(34, 197, 94, 0.13);
-  --green-border: rgba(34, 197, 94, 0.38);
+  --green-soft: #4ade80;
+  --green-dim: rgba(34, 197, 94, 0.18);
+  --green-border: rgba(74, 222, 128, 0.52);
 
   --red: #ef4444;
   --red-soft: #f87171;
-  --red-dim: rgba(239, 68, 68, 0.13);
-  --red-border: rgba(239, 68, 68, 0.38);
+  --red-dim: rgba(239, 68, 68, 0.18);
+  --red-border: rgba(248, 113, 113, 0.52);
 
-  --amber: #f59e0b;
-  --amber-dim: rgba(245, 158, 11, 0.13);
-  --amber-border: rgba(245, 158, 11, 0.38);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251, 191, 36, 0.18);
+  --amber-border: rgba(251, 191, 36, 0.5);
 
-  --ema9: #3b82f6;
-  --ema21: #f97316;
+  --ema9: #60a5fa;
+  --ema21: #fb923c;
 
   --radius-lg: 18px;
-  --radius-md: 13px;
-  --radius-sm: 10px;
-  --shadow-card: 0 12px 32px -20px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
-  --nav-h: 64px;
+  --radius-md: 14px;
+  --radius-sm: 11px;
+  --shadow-card: 0 12px 32px -20px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --nav-h: 74px;
 }
 
 *,
@@ -3150,4 +3150,579 @@ select:focus-visible {
   flex-direction: column;
   gap: 0.45rem;
   margin: 0.3rem 0;
+}
+
+/* ==================== v12 HIGH-READABILITY & CONTRAST UPGRADE ==================== */
+html,
+body {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: #ffffff;
+}
+
+p,
+.step-body,
+.ex-note,
+.signal-reason,
+.lock-reason,
+.secure-notice-desc,
+.list-reason,
+.showcase-desc,
+.hero-sub {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.8 !important;
+  color: #d8e0ff;
+}
+
+/* Brighter secondary text — zero dark grey on black */
+.muted,
+.muted-xs,
+.disclaimer-xs,
+.empty-sub,
+.empty-list,
+.level-label,
+.backend-lbl,
+.ex-role,
+.ex-bal-lbl,
+.ap-status-sub,
+.top50-meta,
+.coin-vol,
+.date-strip {
+  color: #c7d2fe !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* Headings 22px+ bold */
+h1,
+h2,
+.lock-title,
+.home-title {
+  font-weight: 800 !important;
+  line-height: 1.35;
+}
+
+.lock-title,
+.showcase-title {
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+.card-title,
+.steps-title {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  line-height: 1.45;
+}
+
+/* Stronger tabular bold white prices & numbers */
+.gold-price,
+.price-value,
+.price-big {
+  font-size: 40px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.level-val,
+.gold-balance,
+.stat-cell strong,
+.safety-item strong,
+.calc-res-cell strong,
+.ex-bal-val,
+.rsi-val,
+.ind-mini strong,
+.live-pnl,
+.open-levels strong {
+  font-family: "IBM Plex Mono", ui-monospace, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+}
+
+.level-val.green,
+.calc-res-cell strong.green,
+.open-levels strong.green {
+  color: #4ade80 !important;
+}
+
+.level-val.red,
+.calc-res-cell strong.red,
+.open-levels strong.red {
+  color: #f87171 !important;
+}
+
+.level-val.gold,
+.gold-balance,
+.ex-bal-val,
+.rsi-val {
+  color: #f7dc7a !important;
+}
+
+/* Buttons >= 16px bold, min 48px tap targets */
+.btn,
+.btn-sm,
+.btn-xs,
+.btn-blue,
+.btn-gold,
+.btn-gold-outline,
+.btn-emergency,
+.btn-danger-outline,
+.btn-ghost,
+.cta-stack-btn {
+  min-height: 48px !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  padding: 0.65rem 1rem !important;
+  line-height: 1.4 !important;
+}
+
+.cta-sub-en {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  opacity: 0.95 !important;
+}
+
+.charge-btn {
+  min-height: 44px;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  padding: 0 0.95rem !important;
+}
+
+.mkt-pill,
+.subnav-pill,
+.mode-tab,
+.tf-btn,
+.sort-btn,
+.scope-btn,
+.dir-btn {
+  min-height: 48px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  padding: 0.55rem 0.9rem !important;
+}
+
+input,
+select,
+.search-input {
+  min-height: 48px !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #ffffff !important;
+}
+
+.field > span,
+.setting-row > span,
+.toggle-line > span {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Home screen bigger, bolder & brighter */
+.home-status-pill {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  padding: 0.45rem 0.95rem !important;
+}
+
+.circle-label {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  line-height: 1.4 !important;
+}
+
+.mini-tag {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  padding: 0.35rem 0.7rem !important;
+}
+
+.home-mini-card strong,
+.home-mini-val {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Top 50 coin rows: 16px coin, 18px bold white price, 15px bold trend, 48px+ tap target */
+#top50-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px !important;
+}
+
+.coin-row {
+  padding: 16px 14px !important;
+  min-height: 84px !important;
+  gap: 10px !important;
+  border-radius: 16px !important;
+}
+
+.coin-top {
+  align-items: flex-start !important;
+  gap: 10px !important;
+}
+
+.coin-left {
+  gap: 8px !important;
+  align-items: center !important;
+}
+
+.coin-rank {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #c7d2fe !important;
+  min-width: 24px !important;
+}
+
+.star-btn {
+  min-width: 44px !important;
+  min-height: 44px !important;
+  font-size: 22px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.coin-sym {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  letter-spacing: 0.01em;
+}
+
+.coin-name-fa {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: #c7d2fe !important;
+  white-space: normal !important;
+  line-height: 1.45 !important;
+}
+
+.coin-right {
+  flex-shrink: 0 !important;
+  gap: 4px !important;
+}
+
+.coin-price {
+  font-family: "IBM Plex Mono", ui-monospace, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+.coin-sub-metrics {
+  gap: 8px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+}
+
+.coin-sub-metrics .green {
+  color: #4ade80 !important;
+  font-weight: 800 !important;
+}
+
+.coin-sub-metrics .red {
+  color: #f87171 !important;
+  font-weight: 800 !important;
+}
+
+.coin-trend-line {
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(199, 210, 254, 0.14);
+}
+
+.trend-dot {
+  width: 10px !important;
+  height: 10px !important;
+}
+
+.coin-trend-text {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+}
+
+.coin-trend-text.up {
+  color: #4ade80 !important;
+}
+
+.coin-trend-text.down {
+  color: #f87171 !important;
+}
+
+.coin-trend-text.neutral {
+  color: #cbd5e1 !important;
+}
+
+.trend-dot.neutral,
+.conf-bar.on-neutral {
+  background: #cbd5e1 !important;
+}
+
+.conf-bars {
+  gap: 4px !important;
+}
+
+.conf-bar {
+  width: 16px !important;
+  height: 7px !important;
+}
+
+/* Signal page: bigger bold BUY/SELL/WAIT & 2x2 readable indicator cards */
+.signal-banner {
+  padding: 18px 16px !important;
+  border-width: 2px !important;
+}
+
+.signal-banner.buy {
+  background: rgba(34, 197, 94, 0.24) !important;
+  border-color: #4ade80 !important;
+}
+
+.signal-banner.sell {
+  background: rgba(239, 68, 68, 0.24) !important;
+  border-color: #f87171 !important;
+}
+
+.signal-banner.wait {
+  background: rgba(148, 163, 184, 0.2) !important;
+  border-color: #cbd5e1 !important;
+}
+
+.signal-action {
+  font-size: 28px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+}
+
+.signal-banner.buy .signal-action { color: #4ade80 !important; }
+.signal-banner.sell .signal-action { color: #f87171 !important; }
+.signal-banner.wait .signal-action { color: #f8fafc !important; }
+
+.cond-row {
+  padding: 12px 14px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  gap: 10px !important;
+}
+
+.cond-text {
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+}
+
+.cond-state {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+}
+
+.indicators-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+.ind-mini {
+  padding: 12px 10px !important;
+  gap: 6px !important;
+}
+
+.ind-mini span {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #c7d2fe !important;
+}
+
+/* Scanner & history list cards */
+.item-list {
+  gap: 12px !important;
+}
+
+.list-card {
+  padding: 14px 14px !important;
+  gap: 8px !important;
+}
+
+.list-side {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  padding: 4px 10px !important;
+  border-radius: 8px !important;
+  display: inline-block;
+}
+
+.list-side.green {
+  color: #4ade80 !important;
+  background: rgba(34, 197, 94, 0.2) !important;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+
+.list-side.red {
+  color: #f87171 !important;
+  background: rgba(239, 68, 68, 0.2) !important;
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+
+.list-pnl,
+.list-top .mono-xs {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+}
+
+/* Badges & headers */
+.symbol-tag,
+.winrate-chip,
+.backend-pill,
+.alert-status-pill,
+.legend-count,
+.market-badge,
+.ex-status-pill {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  padding: 0.3rem 0.72rem !important;
+}
+
+.chart-source-row {
+  font-size: 15px !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.chart-source-label {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+
+.backend-val {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+
+.step-head,
+.ex-name {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  color: #f7dc7a !important;
+}
+
+.ex-name {
+  color: #ffffff !important;
+}
+
+.real-check-row {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.65 !important;
+  color: #e2e8f0 !important;
+  padding: 12px 12px !important;
+}
+
+.scanner-title {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+}
+
+.scanner-status {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Bottom navigation: 14px bold labels + bigger 24px icons */
+.bottom-nav-5 {
+  min-height: 74px !important;
+  height: auto !important;
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) !important;
+}
+
+.nav-btn-5 {
+  min-height: 58px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #c7d2fe !important;
+  gap: 4px !important;
+}
+
+.nav-btn-5 svg {
+  width: 24px !important;
+  height: 24px !important;
+}
+
+.nav-btn-5.active {
+  color: #ffffff !important;
+}
+
+main,
+.tab-panel {
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.floating-ai-btn {
+  bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  width: 56px !important;
+  height: 56px !important;
+}
+
+/* Prevent horizontal overflow on 390px with bigger text */
+.card-head {
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.card {
+  padding: 16px 14px !important;
+  gap: 14px !important;
+}
+
+.scanner-box {
+  padding: 14px !important;
+}
+
+.global-banner .banner-title {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+}
+
+.global-banner .banner-detail {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+
+/* Clean wrap on Coin Row at 390px */
+@media (max-width: 420px) {
+  .coin-top {
+    flex-wrap: wrap !important;
+  }
+  .coin-right {
+    width: 100% !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding-top: 6px !important;
+    border-top: 1px dashed rgba(199, 210, 254, 0.14);
+  }
+  .coin-sub-metrics {
+    justify-content: flex-end !important;
+  }
 }
