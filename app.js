@@ -2,6 +2,9 @@
   "use strict";
 
   const TIME_ZONE = "Asia/Dubai";
+  const GOLD_API_URL = "https://api.gold-api.com/price/XAU";
+  const GOLD_POLL_INTERVAL_MS = 10000;
+  const GOLD_FETCH_TIMEOUT_MS = 8000;
   const STORAGE_KEY_FORMAT = "herang_clock_format";
   const STORAGE_KEY_RECORD = "herang_last_record";
 
@@ -20,10 +23,24 @@
   const recordCountEl = document.getElementById("record-count");
   const recordValueEl = document.getElementById("record-value");
 
+  const goldLoadingEl = document.getElementById("gold-loading");
+  const goldPriceWrapEl = document.getElementById("gold-price-wrap");
+  const goldPriceEl = document.getElementById("gold-price");
+  const goldChangeEl = document.getElementById("gold-change");
+  const goldErrorWrapEl = document.getElementById("gold-error-wrap");
+  const goldMetaEl = document.getElementById("gold-meta");
+  const goldUpdatedTimeEl = document.getElementById("gold-updated-time");
+
   let use24Hour = true;
   let lastDateKey = "";
   let feedbackTimer = null;
   let tickTimer = null;
+
+  let previousGoldPrice = null;
+  let lastGoldFetchedAt = null;
+  let goldPollTimer = null;
+  let goldFlashTimer = null;
+  let isFetchingGold = false;
 
   try {
     const savedFormat = localStorage.getItem(STORAGE_KEY_FORMAT);
@@ -204,6 +221,130 @@
     }
   }
 
+  const usdPriceFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  function formatDeltaAmount(absDelta) {
+    const decimals = absDelta > 0 && absDelta < 0.01 ? 4 : 2;
+    return `$${absDelta.toLocaleString("en-US", {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })}`;
+  }
+
+  function formatDubaiShortTime(date) {
+    const parts = getParts(date, use24Hour);
+    const period = !use24Hour && parts.dayPeriod ? ` ${parts.dayPeriod.toUpperCase()}` : "";
+    return `${parts.hour}:${parts.minute}:${parts.second}${period}`;
+  }
+
+  function updateGoldUpdatedTime() {
+    if (lastGoldFetchedAt) {
+      goldUpdatedTimeEl.textContent = `${formatDubaiShortTime(lastGoldFetchedAt)} (Dubai)`;
+    }
+  }
+
+  function flashGoldPrice(direction) {
+    goldPriceEl.classList.remove("flash-up", "flash-down");
+    if (goldFlashTimer !== null) clearTimeout(goldFlashTimer);
+    if (direction === "up" || direction === "down") {
+      goldPriceEl.classList.add(direction === "up" ? "flash-up" : "flash-down");
+      goldFlashTimer = setTimeout(() => {
+        goldPriceEl.classList.remove("flash-up", "flash-down");
+      }, 900);
+    }
+  }
+
+  function renderGoldSuccess(price, fetchedAt) {
+    goldLoadingEl.hidden = true;
+    goldErrorWrapEl.hidden = true;
+    goldPriceWrapEl.hidden = false;
+    goldMetaEl.hidden = false;
+
+    goldPriceEl.textContent = usdPriceFormatter.format(price);
+
+    goldChangeEl.classList.remove("up", "down", "neutral");
+    if (previousGoldPrice === null) {
+      goldChangeEl.classList.add("neutral");
+      goldChangeEl.textContent = "اولین دریافت · Initial fetch";
+      flashGoldPrice(null);
+    } else {
+      const delta = price - previousGoldPrice;
+      const pct = previousGoldPrice !== 0 ? (delta / previousGoldPrice) * 100 : 0;
+
+      if (delta > 0) {
+        goldChangeEl.classList.add("up");
+        goldChangeEl.textContent = `▲ +${formatDeltaAmount(Math.abs(delta))} (+${Math.abs(pct).toFixed(2)}%)`;
+        flashGoldPrice("up");
+      } else if (delta < 0) {
+        goldChangeEl.classList.add("down");
+        goldChangeEl.textContent = `▼ -${formatDeltaAmount(Math.abs(delta))} (-${Math.abs(pct).toFixed(2)}%)`;
+        flashGoldPrice("down");
+      } else {
+        goldChangeEl.classList.add("neutral");
+        goldChangeEl.textContent = "• $0.00 (0.00%) · بدون تغییر";
+        flashGoldPrice(null);
+      }
+    }
+
+    previousGoldPrice = price;
+    lastGoldFetchedAt = fetchedAt;
+    updateGoldUpdatedTime();
+  }
+
+  function renderGoldError() {
+    previousGoldPrice = null;
+    lastGoldFetchedAt = null;
+    goldPriceEl.textContent = "";
+    goldChangeEl.textContent = "";
+    goldLoadingEl.hidden = true;
+    goldPriceWrapEl.hidden = true;
+    goldMetaEl.hidden = true;
+    goldErrorWrapEl.hidden = false;
+  }
+
+  async function fetchGoldPrice() {
+    if (isFetchingGold) return;
+    isFetchingGold = true;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), GOLD_FETCH_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(GOLD_API_URL, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      const numericPrice = typeof data?.price === "number" ? data.price : Number.NaN;
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        throw new Error("Invalid gold price payload");
+      }
+
+      renderGoldSuccess(numericPrice, new Date());
+    } catch {
+      renderGoldError();
+    } finally {
+      clearTimeout(timeoutId);
+      isFetchingGold = false;
+    }
+  }
+
+  function scheduleGoldPolling() {
+    if (goldPollTimer !== null) clearInterval(goldPollTimer);
+    fetchGoldPrice();
+    goldPollTimer = setInterval(fetchGoldPrice, GOLD_POLL_INTERVAL_MS);
+  }
+
   formatToggleBtn.addEventListener("click", () => {
     use24Hour = !use24Hour;
     try {
@@ -213,6 +354,7 @@
     }
     updateFormatUI();
     renderClock();
+    updateGoldUpdatedTime();
   });
 
   captureBtn.addEventListener("click", async () => {
@@ -244,10 +386,12 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       scheduleNextTick();
+      scheduleGoldPolling();
     }
   });
 
   updateFormatUI();
   renderRecord(loadSavedRecord());
   scheduleNextTick();
+  scheduleGoldPolling();
 })();

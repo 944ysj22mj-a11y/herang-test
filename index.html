@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>هرنگ — Herang Test</title>
-  <meta name="description" content="Herang Test (هرنگ) — A minimal bilingual mobile-first web app featuring a live Dubai (Asia/Dubai) clock and persistent timestamp capture." />
+  <meta name="description" content="Herang Test (هرنگ) — Bilingual mobile-first web app with a live Dubai (Asia/Dubai) clock, live XAU/USD gold price, and timestamp capture." />
   <meta name="theme-color" content="#f7f4ee" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -54,6 +54,36 @@
       <div class="dates">
         <p class="date-line" id="date-en" dir="ltr" lang="en">Loading date…</p>
         <p class="date-line date-fa" id="date-fa" dir="rtl" lang="fa">در حال بارگذاری…</p>
+      </div>
+    </section>
+
+    <section class="gold-section" id="gold-section" aria-label="Live Gold Price XAU/USD">
+      <div class="gold-header">
+        <h2 class="gold-title">
+          <span lang="fa">قیمت زنده طلا</span>
+          <span class="gold-divider" aria-hidden="true">/</span>
+          <span lang="en" dir="ltr">Live Gold Price</span>
+        </h2>
+        <span class="gold-pair" dir="ltr">XAU/USD</span>
+      </div>
+
+      <div class="gold-body" id="gold-body">
+        <p class="gold-loading" id="gold-loading">در حال دریافت قیمت… · Loading…</p>
+
+        <div class="gold-price-wrap" id="gold-price-wrap" hidden>
+          <p class="gold-price" id="gold-price" dir="ltr"></p>
+          <p class="gold-change neutral" id="gold-change" dir="ltr"></p>
+        </div>
+
+        <div class="gold-error-wrap" id="gold-error-wrap" role="alert" hidden>
+          <p class="gold-error" id="gold-error">خطا در دریافت قیمت / Price fetch error</p>
+          <p class="gold-retry">تلاش مجدد هر ۱۰ ثانیه · Retrying every 10s</p>
+        </div>
+      </div>
+
+      <div class="gold-meta" id="gold-meta" hidden>
+        <span class="gold-meta-label">آخرین به‌روزرسانی · Updated</span>
+        <span class="gold-updated-time" id="gold-updated-time" dir="ltr">--:--:--</span>
       </div>
     </section>
 

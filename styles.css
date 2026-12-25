@@ -14,6 +14,8 @@
   --btn-press: hsl(220 20% 8%);
   --btn-ink: hsl(38 30% 97%);
   --ok: hsl(156 44% 28%);
+  --danger: hsl(4 66% 42%);
+  --gold: hsl(37 64% 34%);
   --focus: hsl(18 70% 42%);
   --shadow-btn: 0 10px 26px -10px hsl(220 22% 10% / 0.32), 0 2px 6px hsl(220 22% 10% / 0.08);
   --shadow-surface: 0 1px 0 hsl(0 0% 100% / 0.8) inset, 0 14px 38px -26px hsl(30 20% 20% / 0.22);
@@ -36,6 +38,8 @@
     --btn-press: hsl(38 18% 85%);
     --btn-ink: hsl(220 18% 11%);
     --ok: hsl(152 46% 62%);
+    --danger: hsl(6 72% 68%);
+    --gold: hsl(40 66% 64%);
     --focus: hsl(34 68% 65%);
     --shadow-btn: 0 12px 28px -10px hsl(0 0% 0% / 0.55), 0 2px 6px hsl(0 0% 0% / 0.3);
     --shadow-surface: 0 1px 0 hsl(0 0% 100% / 0.05) inset, 0 18px 40px -24px hsl(0 0% 0% / 0.55);
@@ -89,18 +93,18 @@ body {
   flex-direction: column;
   justify-content: space-between;
   padding:
-    max(1.25rem, env(safe-area-inset-top))
-    max(1.5rem, env(safe-area-inset-right))
-    max(1.5rem, env(safe-area-inset-bottom))
-    max(1.5rem, env(safe-area-inset-left));
-  gap: 1.5rem;
+    max(1rem, env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
+  gap: 1.15rem;
 }
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 1rem;
+  padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--line);
 }
 
@@ -145,21 +149,21 @@ body {
 
 .hero {
   text-align: center;
-  padding-top: 0.75rem;
+  padding-top: 0.25rem;
 }
 
 .title-fa {
   font-family: "Vazirmatn", Tahoma, sans-serif;
-  font-size: clamp(4.25rem, 18vw, 6.25rem);
+  font-size: clamp(3.75rem, 15vw, 5.25rem);
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.06;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
 
 .subtitle {
-  margin-top: 0.625rem;
-  font-size: 0.9375rem;
+  margin-top: 0.45rem;
+  font-size: 0.9rem;
   font-weight: 500;
   color: var(--ink-muted);
   letter-spacing: 0.01em;
@@ -168,8 +172,8 @@ body {
 .clock-section {
   background-color: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 24px;
-  padding: 2rem 1.25rem 1.75rem;
+  border-radius: 22px;
+  padding: 1.5rem 1.25rem 1.35rem;
   text-align: center;
   box-shadow: var(--shadow-surface);
 }
@@ -252,6 +256,166 @@ body {
   font-family: "Vazirmatn", Tahoma, sans-serif;
   font-size: 0.95rem;
   color: var(--ink);
+}
+
+.gold-section {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 1.2rem 1.25rem 1.15rem;
+  box-shadow: var(--shadow-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.gold-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.gold-title {
+  font-family: "Vazirmatn", "Plus Jakarta Sans", sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.gold-divider {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.gold-pair {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+}
+
+.gold-body {
+  text-align: center;
+  min-height: 4.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.gold-loading {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.gold-price-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.gold-price-wrap[hidden],
+.gold-error-wrap[hidden],
+.gold-loading[hidden],
+.gold-meta[hidden] {
+  display: none;
+}
+
+.gold-price {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.1rem, 9.5vw, 2.85rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  transition: color 240ms ease;
+}
+
+.gold-price.flash-up {
+  color: var(--ok);
+}
+
+.gold-price.flash-down {
+  color: var(--danger);
+}
+
+.gold-change {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  min-height: 1.25rem;
+}
+
+.gold-change.up {
+  color: var(--ok);
+}
+
+.gold-change.down {
+  color: var(--danger);
+}
+
+.gold-change.neutral {
+  font-family: "Vazirmatn", "Plus Jakarta Sans", sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.gold-error-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.gold-error {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--danger);
+  text-align: center;
+}
+
+.gold-retry {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.gold-meta {
+  border-top: 1px solid var(--line);
+  padding-top: 0.7rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.gold-meta-label {
+  font-weight: 500;
+}
+
+.gold-updated-time {
+  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--ink-muted);
 }
 
 .action-section {
@@ -391,10 +555,10 @@ body {
 
 @media (min-height: 760px) {
   .shell {
-    padding-top: max(2rem, env(safe-area-inset-top));
-    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
   }
   .clock-section {
-    padding: 2.5rem 1.5rem 2rem;
+    padding: 1.75rem 1.35rem 1.5rem;
   }
 }
