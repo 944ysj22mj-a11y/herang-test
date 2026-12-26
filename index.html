@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Vazirmatn:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=19" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -835,8 +835,14 @@
             <div class="form-stack">
               <label class="field">
                 <span>آدرس سرور / Backend URL</span>
-                <input id="setting-backend-url" type="url" inputmode="url" placeholder="https://herang-trade-backend.your-name.workers.dev" dir="ltr" autocomplete="off" />
+                <input id="setting-backend-url" type="url" inputmode="url" value="https://herangbackend.herang-store1970.workers.dev" placeholder="https://herangbackend.herang-store1970.workers.dev" dir="ltr" autocomplete="off" />
               </label>
+              <label class="field">
+                <span>رمز هرنگ APP_TOKEN</span>
+                <input id="setting-herang-token" type="password" placeholder="رمز هرنگ APP_TOKEN" dir="ltr" autocomplete="off" />
+              </label>
+              <button type="button" class="btn btn-gold btn-sm btn-full" id="setting-herang-token-save-btn">ذخیره رمز / Save</button>
+              <p class="inline-feedback" id="setting-herang-token-status" role="status" aria-live="polite" hidden></p>
               <div class="conn-actions-row">
                 <button type="button" class="btn btn-gold-outline btn-sm" id="test-backend-btn">تست اتصال / Test Connection</button>
                 <button type="button" class="btn btn-ghost btn-sm" id="clear-backend-btn">حذف آدرس</button>
@@ -893,6 +899,6 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=18" defer></script>
+  <script src="./app.js?v=19" defer></script>
 </body>
 </html>

@@ -455,6 +455,9 @@
     const savedBackendUrl = loadJSON(KEYS.BACKEND_URL, "");
     if (typeof savedBackendUrl === "string" && isValidBackendUrl(savedBackendUrl)) {
       backendUrl = savedBackendUrl.replace(/\/+$/, "");
+    } else {
+      backendUrl = REAL_BYBIT_BACKEND;
+      saveJSON(KEYS.BACKEND_URL, backendUrl);
     }
     currentAlert = loadJSON(KEYS.ALERT, null);
     const savedAlertHist = loadJSON(KEYS.ALERT_HISTORY, []);
@@ -3249,6 +3252,7 @@
     $("setting-clock").value = settings.clock24 ? "24" : "12";
     $("setting-sound").checked = settings.soundEnabled;
     if ($("setting-backend-url")) $("setting-backend-url").value = backendUrl;
+    if ($("setting-herang-token")) $("setting-herang-token").value = getHerangToken();
     $("toggle-signal-alert").checked = settings.signalAlerts;
     $("toggle-trade-alert").checked = settings.tradeAlerts;
     document.querySelectorAll(".tf-btn").forEach((b) => b.classList.toggle("active", b.dataset.tf === settings.timeframe));
@@ -3549,6 +3553,31 @@
     if ($("conn-goto-settings-btn")) {
       $("conn-goto-settings-btn").addEventListener("click", () => { switchTab("profile"); switchProfileSub("settings"); });
     }
+    // Settings Cloudflare card token Save button (stored in localStorage herang_token)
+    if ($("setting-herang-token-save-btn")) {
+      $("setting-herang-token-save-btn").addEventListener("click", () => {
+        const val = ($("setting-herang-token")?.value || "").trim();
+        const stEl = $("setting-herang-token-status");
+        if (!val) {
+          if (stEl) {
+            stEl.textContent = "لطفاً رمز APP_TOKEN را وارد کنید.";
+            stEl.style.color = "var(--red-soft)";
+            stEl.hidden = false;
+          }
+          return;
+        }
+        setHerangToken(val);
+        if ($("herang-token-input")) $("herang-token-input").value = val;
+        renderHerangTokenUI("ذخیره شد ✓ در حال بروزرسانی حساب واقعی…", false);
+        if (stEl) {
+          stEl.textContent = "رمز ذخیره شد ✓";
+          stEl.style.color = "var(--green-soft)";
+          stEl.hidden = false;
+        }
+        refreshRealAccountCard();
+      });
+    }
+
     if ($("test-backend-btn")) {
       $("test-backend-btn").addEventListener("click", async () => {
         const raw = String($("setting-backend-url").value || "").trim().replace(/\/+$/, "");
@@ -3561,7 +3590,50 @@
         }
         backendUrl = raw;
         saveJSON(KEYS.BACKEND_URL, backendUrl);
-        await checkBackendHealth(true);
+
+        // Save typed token if user entered one without clicking Save first
+        const typedTok = ($("setting-herang-token")?.value || "").trim();
+        if (typedTok && typedTok !== getHerangToken()) {
+          setHerangToken(typedTok);
+          if ($("herang-token-input")) $("herang-token-input").value = typedTok;
+          renderHerangTokenUI();
+        }
+
+        const pill = $("settings-backend-pill");
+        fb.textContent = "در حال تست اتصال به /balance…";
+        fb.style.color = "var(--ink-muted)";
+        fb.hidden = false;
+
+        try {
+          const t0 = performance.now();
+          const bRes = await backendFetch(`${backendUrl}/balance`, { method: "GET" }, 9000);
+          const ms = Math.round(performance.now() - t0);
+          if (bRes.status === 401) {
+            if (pill) { pill.textContent = "401 Error"; pill.style.color = "var(--red-soft)"; }
+            fb.textContent = "رمز اشتباه است، در پروفایل درستش کن";
+            fb.style.color = "var(--red-soft)";
+            refreshRealAccountCard();
+            return;
+          }
+          if (!bRes.ok) {
+            const msg = bRes.data?.retMsg || bRes.data?.error || `HTTP ${bRes.status}`;
+            if (pill) { pill.textContent = "Error"; pill.style.color = "var(--red-soft)"; }
+            fb.textContent = `خطا در /balance: ${msg}`;
+            fb.style.color = "var(--red-soft)";
+            return;
+          }
+          const bal = parseBybitBalancePayload(bRes.data);
+          const eqTxt = bal.totalEquity !== null ? fmtUSD2.format(bal.totalEquity) : "--";
+          const uplTxt = bal.totalPerpUPL !== null ? fmtSignedNum(bal.totalPerpUPL, 2) : "--";
+          if (pill) { pill.textContent = "Connected"; pill.style.color = "var(--green-soft)"; }
+          fb.textContent = `اتصال موفق (${ms}ms) · Equity: ${eqTxt} · UPL: ${uplTxt}`;
+          fb.style.color = "var(--green-soft)";
+          refreshRealAccountCard();
+        } catch (err) {
+          if (pill) { pill.textContent = "Offline"; pill.style.color = "var(--red-soft)"; }
+          fb.textContent = `خطا در اتصال به /balance: ${err?.message || "network error"}`;
+          fb.style.color = "var(--red-soft)";
+        }
       });
     }
     if ($("clear-backend-btn")) {
