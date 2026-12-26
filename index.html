@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Vazirmatn:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
 </head>
 <body>
   <!-- ==================== ANIMATED 3D GLASS SPLASH SCREEN ==================== -->
@@ -117,6 +117,36 @@
     </div>
   </section>
 
+  <!-- ==================== REAL BYBIT TRADE CONFIRM MODAL ==================== -->
+  <div class="modal-backdrop" id="real-trade-backdrop" hidden></div>
+  <section class="ai-modal real-trade-modal" id="real-trade-modal" role="dialog" aria-modal="true" aria-label="Real Bybit Trade Confirmation" hidden>
+    <div class="drawer-head">
+      <span class="drawer-title">تأیید معامله واقعی / <span dir="ltr">Confirm Order</span></span>
+      <button type="button" class="icon-circle-btn" id="rt-close-btn" aria-label="Close">✕</button>
+    </div>
+
+    <div class="rt-warning-box" role="alert">
+      <strong>⚠️ پول واقعی Bybit</strong>
+      <span>این سفارش با پول واقعی روی حساب Bybit اجرا می‌شود · Real funds</span>
+    </div>
+
+    <div class="ai-summary-box">
+      <div class="ai-kv"><span>نماد / Symbol</span><strong id="rt-symbol" dir="ltr">--</strong></div>
+      <div class="ai-kv"><span>جهت / Side</span><strong id="rt-side" dir="ltr">--</strong></div>
+      <label class="field rt-qty-field">
+        <span>مقدار / Qty</span>
+        <input id="rt-qty" type="number" inputmode="decimal" step="any" min="0.000001" placeholder="مثلاً 0.001" dir="ltr" />
+      </label>
+    </div>
+
+    <p class="rt-result-box" id="rt-result" role="status" aria-live="polite" hidden></p>
+
+    <div class="rt-actions">
+      <button type="button" class="btn btn-emergency btn-full" id="rt-confirm-btn">تأیید و ارسال سفارش واقعی</button>
+      <button type="button" class="btn btn-ghost btn-full" id="rt-cancel-btn">انصراف / Cancel</button>
+    </div>
+  </section>
+
   <!-- ==================== MAIN APP SHELL ==================== -->
   <div class="ambient-bg" aria-hidden="true"></div>
 
@@ -181,6 +211,41 @@
     <main class="main-content" id="main-content">
       <!-- ==================== VIEW: HOME (خانه) ==================== -->
       <section class="tab-panel active" id="tab-home" role="tabpanel" aria-labelledby="nav-home">
+        <div class="card real-account-card" id="home-real-account-card">
+          <div class="card-head">
+            <div class="card-title-group">
+              <span class="card-title">حساب واقعی Bybit / <span dir="ltr">Real Account</span></span>
+              <span class="muted-xs" id="real-acct-updated">بروزرسانی هر ۱۵ ثانیه · 15s</span>
+            </div>
+            <div class="ra-head-right">
+              <span class="ex-status-pill off" id="real-acct-pill">نیاز به رمز</span>
+              <button type="button" class="icon-circle-btn ra-refresh-btn" id="real-acct-refresh-btn" aria-label="Refresh Real Account">↻</button>
+            </div>
+          </div>
+
+          <p class="ra-error-box" id="real-acct-error" hidden></p>
+
+          <div class="ra-metrics-grid">
+            <div class="ra-metric-cell">
+              <span class="muted-xs">Total Equity</span>
+              <strong id="real-acct-equity" dir="ltr">--</strong>
+            </div>
+            <div class="ra-metric-cell">
+              <span class="muted-xs">Total Perp UPL</span>
+              <strong id="real-acct-upl" dir="ltr">--</strong>
+            </div>
+          </div>
+
+          <div class="ra-positions-wrap">
+            <div class="ra-pos-head">
+              <span class="muted-xs">پوزیشن‌های باز / Open Positions</span>
+              <span class="muted-xs" id="real-acct-pos-count" dir="ltr">0</span>
+            </div>
+            <p class="empty-list ra-pos-empty" id="real-acct-pos-empty">اطلاعاتی دریافت نشده است</p>
+            <ul class="ra-pos-list" id="real-acct-positions" hidden></ul>
+          </div>
+        </div>
+
         <div class="home-hero">
           <div class="home-live-chip" dir="ltr">
             <span class="live-chip-dot" id="home-live-dot"></span>
@@ -434,6 +499,7 @@
           <div class="signal-banner wait" id="signal-main-card">
             <p class="signal-action" id="signal-action-label">صبر کن / WAIT</p>
             <p class="signal-reason" id="signal-reason-fa"></p>
+            <button type="button" class="btn btn-gold btn-sm real-trade-cta" id="signal-real-trade-btn" hidden>معامله واقعی</button>
           </div>
 
           <div class="signal-conditions">
@@ -483,6 +549,24 @@
 
       <!-- ==================== VIEW: PROFILE HUB (پروفایل) ==================== -->
       <section class="tab-panel" id="tab-profile" role="tabpanel" aria-labelledby="nav-profile" hidden>
+        <div class="card token-card" id="herang-token-card">
+          <div class="card-head">
+            <span class="card-title">رمز هرنگ <span dir="ltr">APP_TOKEN</span></span>
+            <span class="ex-status-pill off" id="herang-token-pill">تنظیم نشده</span>
+          </div>
+          <form class="form-stack" id="herang-token-form" autocomplete="off" novalidate>
+            <label class="field">
+              <span>رمز اتصال به سرور واقعی Bybit (ذخیره فقط در مرورگر شما)</span>
+              <input id="herang-token-input" type="password" autocomplete="off" placeholder="رمز هرنگ APP_TOKEN" dir="ltr" />
+            </label>
+            <div class="conn-actions-row">
+              <button type="submit" class="btn btn-gold btn-sm" id="herang-token-save-btn">ذخیره / Save</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="herang-token-clear-btn">پاک کردن</button>
+            </div>
+            <p class="inline-feedback" id="herang-token-status" role="status" aria-live="polite" hidden></p>
+          </form>
+        </div>
+
         <!-- Sub-navigation pills reaching EVERY advanced tool in 1 tap -->
         <div class="profile-subnav" role="tablist" aria-label="Profile Sections">
           <button type="button" class="subnav-pill active" data-sub="autopilot">اتوپایلوت</button>
@@ -809,6 +893,6 @@
     </nav>
   </div>
 
-  <script src="./app.js?v=17" defer></script>
+  <script src="./app.js?v=18" defer></script>
 </body>
 </html>

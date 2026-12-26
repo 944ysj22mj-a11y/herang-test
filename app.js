@@ -6,6 +6,9 @@
   const GOLD_API_URL = "https://api.gold-api.com/price/XAU";
   const BYBIT_BASE = "https://api.bybit.com";
   const BINANCE_VISION_BASE = "https://data-api.binance.vision";
+  const REAL_BYBIT_BACKEND = "https://herangbackend.herang-store1970.workers.dev";
+  const HERANG_TOKEN_KEY = "herang_token";
+  const REAL_ACCOUNT_POLL_MS = 15000;
 
   const PRICE_POLL_MS = 5000;
   const FETCH_TIMEOUT_MS = 6500;
@@ -320,6 +323,10 @@
   let exchangeBalances = {}; // { [id]: { status, equityUsd, availableUsd, error, updatedAt, mode } }
   let realApEnabled = false;
   let realApBusy = false;
+  let realAcctTimer = null;
+  let realAcctBusy = false;
+  let pendingRealTrade = null; // { symbol, side: "Buy" | "Sell" }
+  let rtBusy = false;
   let openGuideExchangeId = null;
 
   function isGlobalGoldSpotClosed(date = new Date()) {
@@ -1703,6 +1710,12 @@
 
     const levelsGrid = $("signal-levels-grid");
     if (levelsGrid) levelsGrid.hidden = sig.action === "WAIT";
+    const rtMainBtn = $("signal-real-trade-btn");
+    if (rtMainBtn) {
+      rtMainBtn.hidden = sig.action === "WAIT";
+      rtMainBtn.dataset.symbol = sig.symbol || activeMarket;
+      rtMainBtn.dataset.side = sig.action;
+    }
     $("sig-entry").textContent = sig.entry !== null ? fmtCoinPrice(sig.entry) : "--";
     $("sig-sl").textContent = sig.sl !== null ? fmtCoinPrice(sig.sl) : "--";
     $("sig-tp1").textContent = sig.tp1 !== null ? fmtCoinPrice(sig.tp1) : "--";
@@ -1745,7 +1758,15 @@
       const r = document.createElement("p");
       r.className = "list-reason";
       r.textContent = `${s.reasonFa} (${formatDubaiTime(new Date(s.at))})`;
-      li.append(top, mid, r);
+      const rtBtn = document.createElement("button");
+      rtBtn.type = "button";
+      rtBtn.className = "btn btn-gold-outline card-real-trade-btn";
+      rtBtn.textContent = "معامله واقعی";
+      rtBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openRealTradeModal(s.symbol, s.side);
+      });
+      li.append(top, mid, r, rtBtn);
       ul.appendChild(li);
     }
   }
@@ -2250,7 +2271,15 @@
         const desc = document.createElement("p");
         desc.className = "list-reason";
         desc.textContent = `15m ${tc.trend === "up" ? "روند صعودی" : "روند نزولی"} • RSI ${tc.rsi14.toFixed(1)} • EMA spread ${tc.spreadPct.toFixed(2)}% • حجم \u200E${fmtCompactVol(coin.turnover)}\u200E`;
-        li.append(top, desc);
+        const rtBtn = document.createElement("button");
+        rtBtn.type = "button";
+        rtBtn.className = "btn btn-gold-outline card-real-trade-btn";
+        rtBtn.textContent = "معامله واقعی";
+        rtBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openRealTradeModal(coin.symbol, tc.signal);
+        });
+        li.append(top, desc, rtBtn);
         li.addEventListener("click", () => { selectMarket(coin.symbol); switchTab("market"); });
         listEl.appendChild(li);
       }
@@ -2573,6 +2602,307 @@
     }
   }
 
+  function getHerangToken() {
+    try { return (localStorage.getItem(HERANG_TOKEN_KEY) || "").trim(); } catch { return ""; }
+  }
+
+  function setHerangToken(val) {
+    try {
+      const clean = String(val || "").trim();
+      if (!clean) localStorage.removeItem(HERANG_TOKEN_KEY);
+      else localStorage.setItem(HERANG_TOKEN_KEY, clean);
+    } catch {}
+  }
+
+  function activeBackendBase() {
+    return (backendUrl || REAL_BYBIT_BACKEND).replace(/\/+$/, "");
+  }
+
+  async function backendFetch(url, options = {}, timeoutMs = 9500) {
+    const token = getHerangToken();
+    const headers = { ...(options.headers || {}) };
+    if (token) headers["x-herang-token"] = token;
+    if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, headers, cache: "no-store", signal: ctrl.signal });
+      let data = null;
+      try { data = await res.json(); } catch {}
+      return { ok: res.ok, status: res.status, data };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function renderHerangTokenUI(feedback = "", isErr = false) {
+    const hasToken = Boolean(getHerangToken());
+    const pill = $("herang-token-pill");
+    if (pill) {
+      pill.textContent = hasToken ? "ذخیره شده" : "تنظیم نشده";
+      pill.className = `ex-status-pill ${hasToken ? "real" : "off"}`;
+    }
+    const status = $("herang-token-status");
+    if (status && feedback) {
+      status.textContent = feedback;
+      status.style.color = isErr ? "var(--red-soft)" : "var(--green-soft)";
+      status.hidden = false;
+    }
+  }
+
+  function parseBybitBalancePayload(data) {
+    if (!data || typeof data !== "object") return { totalEquity: null, totalPerpUPL: null };
+    const acct = data?.result?.list?.[0] || data?.data?.list?.[0] || data?.list?.[0] || data?.account || data;
+    const eqRaw = acct?.totalEquity ?? data?.totalEquity ?? data?.equityUsd ?? data?.equity;
+    const uplRaw = acct?.totalPerpUPL ?? data?.totalPerpUPL ?? data?.totalPerpUpl ?? acct?.unrealisedPnl;
+    const eqNum = eqRaw !== undefined && eqRaw !== null && eqRaw !== "" ? Number(eqRaw) : NaN;
+    const uplNum = uplRaw !== undefined && uplRaw !== null && uplRaw !== "" ? Number(uplRaw) : NaN;
+    return {
+      totalEquity: Number.isFinite(eqNum) ? eqNum : null,
+      totalPerpUPL: Number.isFinite(uplNum) ? uplNum : null,
+    };
+  }
+
+  function parseBybitPositionsPayload(data) {
+    const list =
+      (Array.isArray(data?.result?.list) && data.result.list) ||
+      (Array.isArray(data?.positions) && data.positions) ||
+      (Array.isArray(data?.data?.list) && data.data.list) ||
+      (Array.isArray(data?.list) && data.list) ||
+      (Array.isArray(data?.data) && data.data) ||
+      [];
+    return list
+      .filter((p) => p && Number(p.size || 0) > 0)
+      .map((p) => ({
+        symbol: String(p.symbol || "--"),
+        side: String(p.side || "--"),
+        size: String(p.size ?? "--"),
+        unrealisedPnl: Number(p.unrealisedPnl ?? p.unrealizedPnl ?? 0),
+      }));
+  }
+
+  function fmtSignedNum(val, decimals = 2) {
+    if (!Number.isFinite(val)) return "--";
+    const sign = val > 0 ? "+" : val < 0 ? "-" : "";
+    return `${sign}$${Math.abs(val).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+  }
+
+  async function refreshRealAccountCard() {
+    if (realAcctBusy) return;
+    const pill = $("real-acct-pill");
+    const errEl = $("real-acct-error");
+    const eqEl = $("real-acct-equity");
+    const uplEl = $("real-acct-upl");
+    const posList = $("real-acct-positions");
+    const posEmpty = $("real-acct-pos-empty");
+    const posCount = $("real-acct-pos-count");
+    const updatedEl = $("real-acct-updated");
+    if (!eqEl || !uplEl) return;
+
+    const token = getHerangToken();
+    if (!token) {
+      if (pill) { pill.textContent = "نیاز به رمز"; pill.className = "ex-status-pill off"; }
+      if (errEl) {
+        errEl.textContent = "ابتدا رمز هرنگ APP_TOKEN را در تب پروفایل وارد و ذخیره کنید.";
+        errEl.hidden = false;
+      }
+      eqEl.textContent = "--";
+      uplEl.textContent = "--";
+      uplEl.className = "";
+      if (posCount) posCount.textContent = "0";
+      if (posList) { posList.hidden = true; posList.textContent = ""; }
+      if (posEmpty) { posEmpty.textContent = "اطلاعاتی دریافت نشده است"; posEmpty.hidden = false; }
+      return;
+    }
+
+    realAcctBusy = true;
+    const base = activeBackendBase();
+    try {
+      const [balRes, posRes] = await Promise.all([
+        backendFetch(`${base}/balance`, { method: "GET" }),
+        backendFetch(`${base}/positions`, { method: "GET" }),
+      ]);
+
+      if (balRes.status === 401 || posRes.status === 401) {
+        if (pill) { pill.textContent = "رمز اشتباه"; pill.className = "ex-status-pill off"; }
+        if (errEl) {
+          errEl.textContent = "رمز اشتباه است، در پروفایل درستش کن";
+          errEl.hidden = false;
+        }
+        eqEl.textContent = "--";
+        uplEl.textContent = "--";
+        uplEl.className = "";
+        if (posCount) posCount.textContent = "0";
+        if (posList) { posList.hidden = true; posList.textContent = ""; }
+        if (posEmpty) { posEmpty.textContent = "اطلاعاتی دریافت نشده است"; posEmpty.hidden = false; }
+        return;
+      }
+
+      if (!balRes.ok) {
+        throw new Error(balRes.data?.retMsg || balRes.data?.error || `HTTP ${balRes.status}`);
+      }
+
+      const bal = parseBybitBalancePayload(balRes.data);
+      eqEl.textContent = bal.totalEquity !== null ? fmtUSD2.format(bal.totalEquity) : "--";
+      uplEl.textContent = bal.totalPerpUPL !== null ? fmtSignedNum(bal.totalPerpUPL, 2) : "--";
+      uplEl.className = bal.totalPerpUPL > 0 ? "green" : bal.totalPerpUPL < 0 ? "red" : "";
+
+      if (posRes.ok) {
+        const positions = parseBybitPositionsPayload(posRes.data);
+        if (posCount) posCount.textContent = String(positions.length);
+        if (positions.length === 0) {
+          if (posList) { posList.hidden = true; posList.textContent = ""; }
+          if (posEmpty) { posEmpty.textContent = "هیچ پوزیشن بازی نیست / No open positions"; posEmpty.hidden = false; }
+        } else {
+          if (posEmpty) posEmpty.hidden = true;
+          if (posList) {
+            posList.hidden = false;
+            posList.textContent = "";
+            for (const pos of positions) {
+              const li = document.createElement("li");
+              li.className = "ra-pos-row";
+              const left = document.createElement("div");
+              left.className = "ra-pos-left";
+              const symEl = document.createElement("span");
+              symEl.className = "ra-pos-sym";
+              symEl.setAttribute("dir", "ltr");
+              symEl.textContent = pos.symbol;
+              const sideEl = document.createElement("span");
+              const isBuy = pos.side.toLowerCase() === "buy";
+              sideEl.className = `ra-pos-side ${isBuy ? "buy" : "sell"}`;
+              sideEl.textContent = pos.side;
+              left.append(symEl, sideEl);
+
+              const right = document.createElement("div");
+              right.className = "ra-pos-right";
+              right.setAttribute("dir", "ltr");
+              const sz = document.createElement("span");
+              sz.className = "ra-pos-size";
+              sz.textContent = `Size: ${pos.size}`;
+              const pnl = document.createElement("span");
+              pnl.className = `ra-pos-pnl ${pos.unrealisedPnl > 0 ? "green" : pos.unrealisedPnl < 0 ? "red" : ""}`;
+              pnl.textContent = fmtSignedNum(pos.unrealisedPnl, 2);
+              right.append(sz, pnl);
+
+              li.append(left, right);
+              posList.appendChild(li);
+            }
+          }
+        }
+      } else if (posEmpty) {
+        posEmpty.textContent = posRes.data?.retMsg || posRes.data?.error || "خطا در دریافت پوزیشن‌ها";
+        posEmpty.hidden = false;
+        if (posList) posList.hidden = true;
+      }
+
+      if (errEl) errEl.hidden = true;
+      if (pill) { pill.textContent = "متصل"; pill.className = "ex-status-pill real"; }
+      if (updatedEl) updatedEl.textContent = `آخرین بروزرسانی: ${formatDubaiTime(new Date())} · 15s`;
+    } catch (err) {
+      if (pill) { pill.textContent = "خطا"; pill.className = "ex-status-pill off"; }
+      if (errEl) {
+        errEl.textContent = `خطا در دریافت اطلاعات حساب: ${err?.message || "network error"}`;
+        errEl.hidden = false;
+      }
+      eqEl.textContent = "--";
+      uplEl.textContent = "--";
+      uplEl.className = "";
+    } finally {
+      realAcctBusy = false;
+    }
+  }
+
+  function openRealTradeModal(symbol, rawSide) {
+    const cleanSym = symbol === GOLD_SYMBOL ? "XAUTUSDT" : String(symbol || "").toUpperCase();
+    const isBuy = String(rawSide || "").toUpperCase() === "BUY";
+    const apiSide = isBuy ? "Buy" : "Sell";
+    pendingRealTrade = { symbol: cleanSym, side: apiSide };
+
+    if ($("rt-symbol")) $("rt-symbol").textContent = cleanSym;
+    const sideEl = $("rt-side");
+    if (sideEl) {
+      sideEl.textContent = isBuy ? "BUY (Buy)" : "SELL (Sell)";
+      sideEl.className = isBuy ? "green" : "red";
+    }
+    if ($("rt-qty")) $("rt-qty").value = "";
+    const resEl = $("rt-result");
+    if (resEl) { resEl.hidden = true; resEl.textContent = ""; resEl.className = "rt-result-box"; }
+    const btn = $("rt-confirm-btn");
+    if (btn) btn.disabled = false;
+
+    $("real-trade-backdrop").hidden = false;
+    $("real-trade-modal").hidden = false;
+  }
+
+  function closeRealTradeModal() {
+    $("real-trade-backdrop").hidden = true;
+    $("real-trade-modal").hidden = true;
+    pendingRealTrade = null;
+  }
+
+  async function submitConfirmedRealOrder() {
+    if (rtBusy || !pendingRealTrade) return;
+    const resEl = $("rt-result");
+    const btn = $("rt-confirm-btn");
+    const qtyVal = Number($("rt-qty")?.value);
+
+    const token = getHerangToken();
+    if (!token) {
+      resEl.className = "rt-result-box err";
+      resEl.textContent = "رمز اشتباه است، در پروفایل درستش کن";
+      resEl.hidden = false;
+      return;
+    }
+    if (!Number.isFinite(qtyVal) || qtyVal <= 0) {
+      resEl.className = "rt-result-box err";
+      resEl.textContent = "لطفاً مقدار (qty) معتبر بزرگ‌تر از صفر وارد کنید.";
+      resEl.hidden = false;
+      return;
+    }
+
+    rtBusy = true;
+    btn.disabled = true;
+    resEl.className = "rt-result-box";
+    resEl.textContent = "در حال ارسال سفارش واقعی به Bybit…";
+    resEl.hidden = false;
+
+    try {
+      const { ok, status, data } = await backendFetch(`${activeBackendBase()}/order`, {
+        method: "POST",
+        body: JSON.stringify({
+          confirm: "REAL",
+          symbol: pendingRealTrade.symbol,
+          side: pendingRealTrade.side,
+          qty: qtyVal,
+        }),
+      });
+
+      if (status === 401) {
+        resEl.className = "rt-result-box err";
+        resEl.textContent = "رمز اشتباه است، در پروفایل درستش کن";
+        return;
+      }
+
+      const retMsg = data?.retMsg ?? data?.result?.retMsg ?? data?.message ?? data?.error ?? `HTTP ${status}`;
+      const isOk = ok && (data?.retCode === undefined || data?.retCode === 0) && data?.ok !== false;
+      resEl.className = `rt-result-box ${isOk ? "ok" : "err"}`;
+      resEl.textContent = `retMsg: ${retMsg}`;
+      if (isOk) {
+        playBeeps(3);
+        logAlertEvent("trade", `REAL ${pendingRealTrade.symbol} ${pendingRealTrade.side}`, `qty ${qtyVal} | ${retMsg}`);
+        refreshRealAccountCard();
+      } else {
+        logAlertEvent("risk", `خطای REAL ${pendingRealTrade.symbol}`, String(retMsg));
+      }
+    } catch (err) {
+      resEl.className = "rt-result-box err";
+      resEl.textContent = `خطا در ارسال سفارش: ${err?.message || "network error"}`;
+    } finally {
+      rtBusy = false;
+      btn.disabled = false;
+    }
+  }
+
   function renderExchangeConnections() {
     const statusEl = $("conn-server-status");
     const urlEl = $("conn-server-url");
@@ -2781,7 +3111,9 @@
 
     try {
       const t0 = performance.now();
-      const data = await fetchJSONWithTimeout(`${backendUrl}/health`, 8000);
+      const hRes = await backendFetch(`${backendUrl}/health`, { method: "GET" }, 8000);
+      if (hRes.status === 401) throw new Error("رمز اشتباه است، در پروفایل درستش کن");
+      const data = hRes.data;
       if (!data || data.ok !== true) throw new Error("پاسخ نامعتبر از /health");
       const ms = Math.round(performance.now() - t0);
       backendHealth = data;
@@ -2812,7 +3144,9 @@
   async function fetchExchangeBalance(exchangeId) {
     if (!backendUrl || !backendHealth?.ok || exchangeId === "ourbit") return;
     try {
-      const data = await fetchJSONWithTimeout(`${backendUrl}/balance?exchange=${encodeURIComponent(exchangeId)}`, 9000);
+      const bRes = await backendFetch(`${backendUrl}/balance?exchange=${encodeURIComponent(exchangeId)}`, { method: "GET" }, 9000);
+      if (bRes.status === 401) throw new Error("رمز اشتباه است، در پروفایل درستش کن");
+      const data = bRes.data;
       if (!data?.ok) {
         exchangeBalances[exchangeId] = { error: data?.error || "خطا در دریافت موجودی" };
       } else {
@@ -2847,22 +3181,23 @@
     realApBusy = true;
     const statusEl = $("real-ap-status");
     try {
-      const res = await fetch(`${backendUrl}/order`, {
+      const oRes = await backendFetch(`${backendUrl}/order`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          confirm: "REAL",
           exchange: "bybit",
           mode: "real",
-          symbol,
-          side: sig.action,
+          symbol: symbol === GOLD_SYMBOL ? "XAUTUSDT" : symbol,
+          side: sig.action === "BUY" ? "Buy" : "Sell",
           entryPrice: sig.entry,
           stopLoss: sig.sl,
           takeProfit: sig.tp1,
           riskPct: 0.5,
         }),
       });
-      const data = await res.json();
-      if (!res.ok || !data?.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const data = oRes.data;
+      if (oRes.status === 401) throw new Error("رمز اشتباه است، در پروفایل درستش کن");
+      if (!oRes.ok || (data?.ok === false)) throw new Error(data?.retMsg || data?.error || `HTTP ${oRes.status}`);
       lastSigKeyByMarket[`REAL:${symbol}`] = sig.candleKey;
       saveJSON(KEYS.LAST_SIG_MAP, lastSigKeyByMarket);
       if (statusEl) statusEl.textContent = `سفارش واقعی ${symbol} ${sig.action} ثبت شد (#${data.orderId || "-"})`;
@@ -2890,9 +3225,8 @@
     }
     if (backendUrl) {
       try {
-        await fetch(`${backendUrl}/emergency-stop`, {
+        await backendFetch(`${backendUrl}/emergency-stop`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ active: true }),
         });
         if (backendHealth) backendHealth.emergencyStop = true;
@@ -3035,7 +3369,7 @@
     const bar = $("market-selector-bar");
     if (bar) bar.hidden = !(tab === "market" || tab === "signals" || tab === "profile");
 
-    if (tab === "home") updateHomeSnapshot();
+    if (tab === "home") { updateHomeSnapshot(); refreshRealAccountCard(); }
     if (tab === "market") renderMainChart();
     if (tab === "top50") {
       if (top50Coins.length === 0) refreshTop50();
@@ -3167,6 +3501,46 @@
     if ($("settings-emergency-stop-btn")) {
       $("settings-emergency-stop-btn").addEventListener("click", triggerGlobalEmergencyStop);
     }
+
+    // Profile APP_TOKEN save / clear (stored ONLY in localStorage herang_token)
+    if ($("herang-token-form")) {
+      $("herang-token-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = ($("herang-token-input")?.value || "").trim();
+        if (!val) {
+          renderHerangTokenUI("لطفاً رمز APP_TOKEN را وارد کنید.", true);
+          return;
+        }
+        setHerangToken(val);
+        renderHerangTokenUI("ذخیره شد ✓ در حال بروزرسانی حساب واقعی…", false);
+        refreshRealAccountCard();
+      });
+    }
+    if ($("herang-token-clear-btn")) {
+      $("herang-token-clear-btn").addEventListener("click", () => {
+        setHerangToken("");
+        if ($("herang-token-input")) $("herang-token-input").value = "";
+        renderHerangTokenUI("رمز پاک شد.", false);
+        refreshRealAccountCard();
+      });
+    }
+    if ($("real-acct-refresh-btn")) {
+      $("real-acct-refresh-btn").addEventListener("click", refreshRealAccountCard);
+    }
+
+    // Real trade button on main active signal card & confirm modal
+    if ($("signal-real-trade-btn")) {
+      $("signal-real-trade-btn").addEventListener("click", () => {
+        const b = $("signal-real-trade-btn");
+        if (b.dataset.symbol && (b.dataset.side === "BUY" || b.dataset.side === "SELL")) {
+          openRealTradeModal(b.dataset.symbol, b.dataset.side);
+        }
+      });
+    }
+    if ($("rt-close-btn")) $("rt-close-btn").addEventListener("click", closeRealTradeModal);
+    if ($("rt-cancel-btn")) $("rt-cancel-btn").addEventListener("click", closeRealTradeModal);
+    if ($("real-trade-backdrop")) $("real-trade-backdrop").addEventListener("click", closeRealTradeModal);
+    if ($("rt-confirm-btn")) $("rt-confirm-btn").addEventListener("click", submitConfirmedRealOrder);
 
     // Backend connection controls (URL only — NEVER API keys!)
     if ($("conn-refresh-all-btn")) {
@@ -3351,10 +3725,13 @@
   renderAlertHistory();
   renderSignalTab(evaluateSignal(activeMarket, NaN));
   renderMainChart();
+  if ($("herang-token-input") && getHerangToken()) $("herang-token-input").value = getHerangToken();
+  renderHerangTokenUI();
   renderExchangeConnections();
   renderAutopilotAndStats();
   if (backendUrl) checkBackendHealth(false);
   switchTab("home");
+  realAcctTimer = setInterval(refreshRealAccountCard, REAL_ACCOUNT_POLL_MS);
   startClock();
 
   loadMarketHistory(activeMarket);
